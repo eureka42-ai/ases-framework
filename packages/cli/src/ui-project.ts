@@ -1,0 +1,135 @@
+import { createHash } from "node:crypto";
+import { lstat, mkdir, readFile, readdir, realpath, rename, writeFile } from "node:fs/promises";
+import { basename, join } from "node:path";
+import { assessInterview, type InterviewFinding } from "./assessment.js";
+import { readCatalog } from "./catalog.js";
+import { inspectWorkspaceContext, type WorkspaceContext } from "./interview.js";
+import type { InterviewAnswers } from "./recommendations.js";
+import { UiProjectSchema, defaultUiProject, type UiProject } from "./ui-model.js";
+import { validateUiProject, type UiFinding } from "./ui-validation.js";
+
+export class UiProjectError extends Error {
+  constructor(public code: "INVALID" | "CONFLICT", message: string, public details?: unknown) { super(message); this.name = "UiProjectError"; }
+}
+
+export interface UiAdr { id: string; title: string; status: "PROPOSED" | "ACCEPTED"; path: string }
+export interface UiState {
+  workspace: string;
+  revision: string;
+  answers: InterviewAnswers | null;
+  project: UiProject;
+  context: WorkspaceContext;
+  catalog: { imported: boolean; status?: string; sha256?: string; counts: Record<string, number> };
+  product: { id: string; count: number } | null;
+  adrs: UiAdr[];
+  findings: UiFinding[];
+  interviewFindings: InterviewFinding[];
+}
+
+export function slugify(name: string): string {
+  return name.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "projeto";
+}
+
+const readOptional = async (path: string) => { try { return await readFile(path, "utf8"); } catch (e) { if ((e as NodeJS.ErrnoException).code === "ENOENT") return null; throw e; } };
+
+async function asesDir(root: string, create: boolean): Promise<string> {
+  const dir = join(root, ".ases");
+  try {
+    if ((await lstat(dir)).isSymbolicLink()) throw new Error(".ases não pode ser um link simbólico");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+    if (create) await mkdir(dir);
+  }
+  return dir;
+}
+
+async function revisionOf(root: string): Promise<string> {
+  const dir = join(root, ".ases");
+  const project = await readOptional(join(dir, "project.json"));
+  const answers = await readOptional(join(dir, "ui-answers.json"));
+  if (project === null && answers === null) return "none";
+  return createHash("sha256").update(`${project ?? ""}\n${answers ?? ""}`).digest("hex");
+}
+
+async function atomicWrite(path: string, content: string): Promise<void> {
+  const tmp = `${path}.${process.pid}.tmp`;
+  await writeFile(tmp, content);
+  await rename(tmp, path);
+}
+
+async function guardedSave(workspace: string, file: string, content: string, expectedRevision: string): Promise<{ revision: string }> {
+  const root = await realpath(workspace);
+  if ((await revisionOf(root)) !== expectedRevision) throw new UiProjectError("CONFLICT", "O projeto mudou fora da interface");
+  const dir = await asesDir(root, true);
+  await atomicWrite(join(dir, file), content);
+  return { revision: await revisionOf(root) };
+}
+
+export async function saveUiProject(workspace: string, project: UiProject, expectedRevision: string): Promise<{ revision: string }> {
+  const parsed = UiProjectSchema.safeParse(project);
+  if (!parsed.success) throw new UiProjectError("INVALID", "Projeto inválido", parsed.error.issues);
+  return guardedSave(workspace, "project.json", `${JSON.stringify(parsed.data, null, 2)}\n`, expectedRevision);
+}
+
+export async function saveUiAnswers(workspace: string, answers: InterviewAnswers, expectedRevision: string): Promise<{ revision: string }> {
+  return guardedSave(workspace, "ui-answers.json", `${JSON.stringify(answers, null, 2)}\n`, expectedRevision);
+}
+
+export async function quarantineUiProject(workspace: string): Promise<string> {
+  const root = await realpath(workspace);
+  const from = join(root, ".ases", "project.json");
+  const to = `${from}.invalid-${new Date().toISOString().replace(/:/g, "")}`;
+  await rename(from, to);
+  return to;
+}
+
+async function readAdrs(root: string): Promise<UiAdr[]> {
+  const dir = join(root, "docs", "adr");
+  let names: string[];
+  try { names = await readdir(dir); } catch { return []; }
+  const adrs: UiAdr[] = [];
+  for (const name of names.filter((n) => /^ADR-\d{3}.*\.md$/.test(n)).sort()) {
+    const lines = (await readFile(join(dir, name), "utf8")).split("\n");
+    const status = lines[2]?.match(/^Status:\s*(ACCEPTED|PROPOSED)/)?.[1] === "ACCEPTED" ? "ACCEPTED" : "PROPOSED";
+    const title = lines[0]?.replace(/^#\s*ADR-\d{3}\s*[—-]\s*/, "").trim() ?? name;
+    adrs.push({ id: name.slice(0, 7), title, status, path: `docs/adr/${name}` });
+  }
+  return adrs;
+}
+
+export async function loadUiState(workspace: string): Promise<UiState> {
+  const root = await realpath(workspace);
+  const dir = await asesDir(root, false);
+  const rawProject = await readOptional(join(dir, "project.json"));
+  let project = defaultUiProject();
+  if (rawProject !== null) {
+    let json: unknown;
+    try { json = JSON.parse(rawProject); } catch (e) { throw new UiProjectError("INVALID", `.ases/project.json não é JSON válido`, [{ message: (e as Error).message }]); }
+    const parsed = UiProjectSchema.safeParse(json);
+    if (!parsed.success) throw new UiProjectError("INVALID", ".ases/project.json não segue o schema", parsed.error.issues);
+    project = parsed.data;
+  }
+  const draft = await readOptional(join(dir, "ui-answers.json"));
+  const interview = await readOptional(join(dir, "interview.json"));
+  const answers: InterviewAnswers | null = draft ? JSON.parse(draft) : interview ? (JSON.parse(interview) as { answers?: InterviewAnswers }).answers ?? null : null;
+  const context = await inspectWorkspaceContext(root);
+
+  const catalog: UiState["catalog"] = { imported: false, counts: {} };
+  let requirements: Array<{ id: string; status: string; priority?: string; waiver?: unknown }> = [];
+  try {
+    const file = await readCatalog(root);
+    catalog.imported = true; catalog.status = file.status; catalog.sha256 = file.source.sha256;
+    for (const r of file.requirements) catalog.counts[r.status] = (catalog.counts[r.status] ?? 0) + 1;
+    requirements = file.requirements.map((r) => ({ id: r.id, status: r.status, ...(r.priority ? { priority: r.priority } : {}), ...(r.waiver ? { waiver: r.waiver } : {}) }));
+  } catch { /* catálogo ainda não importado */ }
+
+  const effective: InterviewAnswers = answers ?? { name: basename(root), applicationType: "web", expectedScale: "small", sensitiveData: false };
+  let product: UiState["product"] = null;
+  const productId = slugify(effective.name);
+  try { product = { id: productId, count: (await readCatalog(root, productId)).requirements.length }; } catch { /* sem catálogo de produto */ }
+
+  const adrs = await readAdrs(root);
+  const interviewFindings = assessInterview(effective, context);
+  const findings = validateUiProject({ answers: effective, project, findings: interviewFindings, requirements, adrs });
+  return { workspace: root, revision: await revisionOf(root), answers, project, context, catalog, product, adrs, findings, interviewFindings };
+}
