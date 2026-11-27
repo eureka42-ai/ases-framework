@@ -12,4 +12,4 @@ Installers obtain each dependency and its upstream license file through npm. Thi
 
 ## Development build data
 
-`caniuse-lite` provides browser compatibility data used by the private workflow-editor build. Its package declares CC-BY-4.0; the upstream license file is included with the installed development dependency. The data package is not bundled in the CLI runtime tarball. See `docs/security/supply-chain.md` for the local dependency license gate.
+`caniuse-lite` provides browser compatibility data used by the private ases-ui build. Its package declares CC-BY-4.0; the upstream license file is included with the installed development dependency. The data package is not bundled in the CLI runtime tarball. See `docs/security/supply-chain.md` for the local dependency license gate.

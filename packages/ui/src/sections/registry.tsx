@@ -32,7 +32,7 @@ export const SECTIONS: SectionDef[] = [
     summary: ({ state }) => state.adrs.length ? `${state.adrs.filter((a) => a.status === "ACCEPTED").length}/${state.adrs.length} aceitas` : "Nenhuma decisão registrada ainda" },
   { id: "workflows", title: "Workflows", description: "Como o trabalho flui entre agentes",
     status: (api) => api.visited.has("workflows") ? "done" : "none",
-    summary: (api) => `${api.project.workflow?.title ?? "Feature padrão"} · ${api.project.workflow?.steps.length ?? 5} etapas` },
+    summary: (api) => `${api.project.workflow?.title ?? "Feature padrão"} · ${api.project.workflow?.steps.length ?? 4} etapas` },
   { id: "gerar", title: "Gerar", description: "Escolha até onde ir",
     status: (api) => api.visited.has("gerado") ? "done" : "none",
     summary: (api) => api.visited.has("gerado") ? `Nível ${api.project.level} aplicado` : `Nível ${api.project.level} escolhido` }

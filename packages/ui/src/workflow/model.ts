@@ -13,12 +13,12 @@ export interface EditorStep {
 
 export interface EditorWorkflow { id: string; title: string; steps: EditorStep[] }
 
-export const STORAGE_KEY = "eureka42.ases.workflow-editor.v1";
+// Draft now lives in .ases/project.json (project.workflow), saved through the ases ui server.
 export const PERMISSIONS: Array<{ id: WorkflowPermission; label: string }> = [
-  { id: "workspace.read", label: "Repository" },
-  { id: "workspace.write", label: "Artifact storage" },
-  { id: "network", label: "Network access" },
-  { id: "command.execute", label: "Command execution" },
+  { id: "workspace.read", label: "Ler o repositório" },
+  { id: "workspace.write", label: "Gravar arquivos" },
+  { id: "network", label: "Acesso à rede" },
+  { id: "command.execute", label: "Executar comandos" },
 ];
 
 export function createInitialWorkflow(): EditorWorkflow {
