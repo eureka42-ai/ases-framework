@@ -80,3 +80,14 @@ test("accepting an ADR is seen by the architecture check", async () => {
   const report = await checkArchitectureContracts(root);
   assert.equal(report.contracts[0]?.adrStatus, "ACCEPTED");
 });
+
+test("re-planning an applied level 2 creates nothing and re-applying is a no-op", async () => {
+  const root = await setup();
+  const first = await buildUiPlan(root, 2);
+  await applyUiPlan(root, 2, first.hash);
+  const again = await buildUiPlan(root, 2);
+  assert.deepEqual(again.create, [], JSON.stringify(again.create));
+  const before = await listAll(root);
+  await applyUiPlan(root, 2, again.hash);
+  assert.deepEqual(await listAll(root), before);
+});

@@ -43,7 +43,7 @@ export function App() {
       </div>
     </>}
     <Drawer open={drawer !== null} title={drawer === "validacao" ? "Validação" : drawer ? sectionDef(drawer).title : ""} onClose={close}>
-      {drawer === "validacao" ? <ValidationList onJump={(id) => { setDrawer(null); setTimeout(() => go(id), view === "map" ? 420 : 0); }} /> : drawer ? <SectionView id={drawer} /> : null}
+      {drawer === "validacao" ? <ValidationList onJump={(id) => { setDrawer(null); setTimeout(() => go(id), view === "map" ? 420 : 0); }} /> : drawer ? <SectionView id={drawer} onGo={go} /> : null}
     </Drawer>
     {toasts.node}
   </ProjectContext.Provider>;

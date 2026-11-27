@@ -44,6 +44,16 @@ function pendingAdrs(state: UiState): Array<{ id: string; path: string; title: s
   return out;
 }
 
+async function hostsToInstall(root: string, state: UiState): Promise<HostId[]> {
+  const out: HostId[] = [];
+  for (const host of activeHosts(state)) {
+    const plan = await createHostPlan(host, root);
+    const manifest = await exists(join(root, ".ases", `host-install-${host}.json`));
+    if (!manifest || plan.files.some((file) => file.action !== "UNCHANGED")) out.push(host);
+  }
+  return out;
+}
+
 const activeHosts = (state: UiState) => (Object.entries(state.project.hosts) as Array<[HostId, string]>).filter(([, role]) => role !== "Desligado").map(([id]) => id);
 
 export async function buildUiPlan(workspace: string, level: UiLevel): Promise<UiPlan> {
@@ -67,8 +77,10 @@ export async function buildUiPlan(workspace: string, level: UiLevel): Promise<Ui
   for (const adr of pendingAdrs(state)) await add(adr.path);
 
   if (level >= 2) {
+    const install = await hostsToInstall(root, state);
     for (const host of activeHosts(state)) {
       const plan = await createHostPlan(host, root);
+      if (!install.includes(host)) { keep.push(...plan.files.map((file) => isAbsolute(file.target) ? relative(root, file.target) : file.target), `.ases/host-install-${host}.json`); continue; }
       for (const file of plan.files) {
         const path = isAbsolute(file.target) ? relative(root, file.target) : file.target;
         if (file.action === "CONFLICT") conflicts.push({ path, reason: `Conteúdo diferente do esperado pela integração ${host}.` });
@@ -112,7 +124,7 @@ export async function applyUiPlan(workspace: string, level: UiLevel, expectedHas
     await mkdir(join(root, "docs", "adr"), { recursive: true });
     await writeFile(join(root, adr.path), `# ${adr.id} — ${adr.title}\n\nStatus: PROPOSED\n\n## Contexto\n\n${adr.why}\n\n## Decisão\n\n${adr.title}.\n\n## Consequências\n\nRevisar e aceitar explicitamente antes de tratar como decisão vigente.\n`, { flag: "wx" });
   }
-  if (level >= 2) for (const host of activeHosts(state)) await applyHostIntegration(host, root, true);
+  if (level >= 2) for (const host of await hostsToInstall(root, state)) await applyHostIntegration(host, root, true);
   if (level === 3) await applyProjectTemplate(templateFor(answers.language, state.project.framework)!, join(root, "app"), answers.name, true);
   return { applied: [...plan.create, ...plan.update] };
 }

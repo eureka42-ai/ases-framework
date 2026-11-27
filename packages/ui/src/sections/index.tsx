@@ -1,14 +1,17 @@
 import type { ComponentType } from "react";
-import { ArchitectureSection, RequirementsSection, WorkflowsSection } from "./Planning";
 import { HarnessSection, IntegrationsSection, ScopeSection, StackSection } from "./Basics";
-import { Header, sectionDef, type SectionId } from "./registry";
+import { GenerateSection, OverviewSection } from "./Outcome";
+import { ArchitectureSection, RequirementsSection, WorkflowsSection } from "./Planning";
+import type { SectionId } from "./registry";
 
-// Each section reads and writes the project through useProjectApi(). Tasks 9–11 add the real screens.
-const COMPONENTS: Partial<Record<SectionId, ComponentType>> = { escopo: ScopeSection, stack: StackSection, harness: HarnessSection, integracoes: IntegrationsSection, requisitos: RequirementsSection, arquitetura: ArchitectureSection, workflows: WorkflowsSection };
+// Each section reads and writes the project through useProjectApi().
+const COMPONENTS: Record<Exclude<SectionId, "visao">, ComponentType> = {
+  escopo: ScopeSection, stack: StackSection, harness: HarnessSection, integracoes: IntegrationsSection,
+  requisitos: RequirementsSection, arquitetura: ArchitectureSection, workflows: WorkflowsSection, gerar: GenerateSection
+};
 
-export function SectionView({ id }: { id: SectionId }) {
+export function SectionView({ id, onGo }: { id: SectionId; onGo(id: SectionId): void }) {
+  if (id === "visao") return <OverviewSection onGo={onGo} />;
   const Component = COMPONENTS[id];
-  if (Component) return <Component />;
-  const def = sectionDef(id);
-  return <Header eyebrow={def.title} title={def.title}>{def.description}</Header>;
+  return <Component />;
 }

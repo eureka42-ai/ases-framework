@@ -26,7 +26,7 @@ export function PanelView({ section, onGo }: { section: SectionId; onGo(id: Sect
         <span><b>{s.title}</b><small>{s.summary(api)}</small></span>
       </button>)}
     </div></nav>
-    <main className="main"><div key={section} className="sec-enter"><SectionView id={section} /></div></main>
+    <main className="main"><div key={section} className="sec-enter"><SectionView id={section} onGo={onGo} /></div></main>
   </div>;
 }
 
@@ -44,7 +44,7 @@ export function WizardView({ section, onGo, onFinish }: { section: SectionId; on
         <div className="line"><i style={{ transform: `scaleX(${i / (STEPS.length - 1)})` }} /></div>
         {STEPS.map((s, j) => { const done = j !== i && (j < i || s.status(api) === "done"); return <button key={s.id} className={`step ${done ? "done" : ""} ${j === i ? "cur" : ""}`} onClick={() => onGo(s.id)}><span className="dot">{done ? "✓" : j + 1}</span>{s.title.split(" ")[0]}</button>; })}
       </div>
-      <div className="wiz-body"><div key={current} className={dir}><SectionView id={current} /></div></div>
+      <div className="wiz-body"><div key={current} className={dir}><SectionView id={current} onGo={onGo} /></div></div>
     </div>
     <div className="wiz-foot"><div className="in">
       <button className="btn sec" disabled={i === 0} onClick={() => onGo(STEPS[Math.max(0, i - 1)]!.id)}>← Voltar</button>
