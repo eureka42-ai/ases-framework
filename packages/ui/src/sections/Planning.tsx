@@ -121,7 +121,7 @@ export function ArchitectureSection() {
     catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
   };
   return <>
-    <Header eyebrow="6 · Arquitetura" title="Decisões registradas">Cada escolha importante vira um ADR. Ele nasce como PROPOSED e só passa a ACCEPTED quando uma pessoa aprova. Depois disso, o ASES confere se o código respeita a decisão.</Header>
+    <Header eyebrow="6 · Arquitetura" title="Decisões registradas">Cada escolha importante vira um ADR. Ele nasce como PROPOSED e só passa a ACCEPTED quando uma pessoa aprova. Depois disso, a ASES-CLI confere se o código respeita a decisão.</Header>
     <div style={{ display: "grid", gap: 10 }}>
       {state.adrs.map((d) => { const acc = d.status === "ACCEPTED"; return <div key={d.id} className="card row"><span className="mono muted" style={{ width: 76 }}>{d.id}</span><div style={{ flex: 1 }}><b>{d.title}</b><div className="muted mono" style={{ fontSize: 12 }}>{d.path}</div></div><span className={`tag ${acc ? "t" : "a"}`}>{d.status}</span><button className={`btn ${acc ? "ghost" : "sec"}`} onClick={() => void toggle(d.id, acc)}>{acc ? "Reabrir" : "Aceitar"}</button></div>; })}
       {upcoming.map((u) => <div key={u.prefix} className="card row" style={{ opacity: 0.75 }}><span className="mono muted" style={{ width: 76 }}>novo</span><div style={{ flex: 1 }}><b>{u.prefix}: {u.value}</b><div className="muted" style={{ fontSize: 13 }}>Será criado no Gerar, como PROPOSED.</div></div><span className="tag">rascunho</span></div>)}

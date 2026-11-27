@@ -2,7 +2,7 @@
 
 Origem local: `/Users/raulg/Desktop/EUREKA42/Identidade Visual/`
 
-Importados em 2026-11-13 para documentação do EUREKA42 ASES Framework:
+Importados em 2026-11-13 para documentação do EUREKA42 Framework:
 
 | Arquivo no repositório | Arquivo de origem | SHA-256 |
 |---|---|---|

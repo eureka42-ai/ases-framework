@@ -37,7 +37,7 @@ async function findIntegrationRoot(): Promise<string> {
       cursor = parent;
     }
   }
-  throw new Error("Diretório de integrações não encontrado; execute o plano a partir do checkout do ASES Framework.");
+  throw new Error("Diretório de integrações não encontrado; execute o plano a partir do checkout do EUREKA42 Framework.");
 }
 
 export async function readHostAsset(host: HostId, source: string): Promise<Buffer> {

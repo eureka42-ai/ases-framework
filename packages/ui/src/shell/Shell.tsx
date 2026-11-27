@@ -95,7 +95,7 @@ export function Intro({ name, onPick }: { name: string; onPick(v: View): void })
       <div className="modes">
         <button className="mode" onClick={() => onPick("wiz")}>
           <div className="mini"><div style={{ display: "flex", gap: 6, marginBottom: 12 }}>{dots.map((n, i) => <i key={n} style={{ width: 18, height: 18, borderRadius: "50%", ...(i < 2 ? { background: "var(--luz)" } : i === 2 ? { boxShadow: "inset 0 0 0 2px var(--luz)", background: "none" } : {}) }} />)}</div><i style={{ height: 12, width: "70%", marginBottom: 8 }} /><i style={{ height: 30, marginBottom: 8 }} /><i style={{ height: 22, width: "34%", marginLeft: "auto", background: "var(--luz)", opacity: 0.8 }} /></div>
-          <h3>Passo a passo</h3><p>Uma etapa por vez, na ordem certa. Ideal para a primeira vez com o ASES.</p><span className="tag">estilo Spring Initializr</span>
+          <h3>Passo a passo</h3><p>Uma etapa por vez, na ordem certa. Ideal para a primeira vez com o framework.</p><span className="tag">estilo Spring Initializr</span>
         </button>
         <button className="mode" onClick={() => onPick("panel")}>
           <div className="mini" style={{ display: "flex", gap: 8 }}><div style={{ width: "34%", display: "grid", gap: 6, alignContent: "start" }}>{[1, 1, 0.5, 0, 0.5, 0].map((v, i) => <i key={i} style={{ height: 12, ...(v === 1 ? { background: "var(--luz)", opacity: 0.7 } : {}) }} />)}</div><div style={{ flex: 1, display: "grid", gap: 6, alignContent: "start" }}><i style={{ height: 14, width: "60%" }} /><i style={{ height: 40 }} /><i style={{ height: 40 }} /></div></div>
@@ -123,7 +123,7 @@ export function TopBar({ view, onView, onValidation }: { view: View; onView(v: V
   const blocking = api.findings.filter((f) => f.severity !== "warn").length;
   const pc = progress(api);
   return <header className="top">
-    <div className="brand"><Symbol /><span>ASES</span></div>
+    <div className="brand"><Symbol /><span>ASES-CLI</span></div>
     <span className="proj">{api.answers.name}</span>
     <div className="spacer" />
     <div className="seg" role="group" aria-label="Visualização" ref={seg}>
@@ -143,7 +143,7 @@ export function ValidationList({ onJump }: { onJump(id: SectionId): void }) {
   const { findings } = useProjectApi();
   const groups: Array<[string, string]> = [["error", "Erros: corrija antes de confirmar"], ["block", "Bloqueiam a confirmação da SPEC"], ["warn", "Avisos"]];
   return <>
-    <p className="muted" style={{ marginBottom: 18 }}>O ASES confere o plano enquanto você preenche. Nada é bloqueado: você pode seguir, e a SPEC fica como proposta até resolver.</p>
+    <p className="muted" style={{ marginBottom: 18 }}>A ASES-CLI confere o plano enquanto você preenche. Nada é bloqueado: você pode seguir, e a SPEC fica como proposta até resolver.</p>
     {!findings.length && <div className="note ok"><span className="ni">✓</span><div>Nenhuma pendência. O plano está consistente.</div></div>}
     {groups.map(([sev, label]) => {
       const items = findings.filter((f) => f.severity === sev);

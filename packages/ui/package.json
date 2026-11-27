@@ -3,7 +3,7 @@
   "version": "0.1.0-rc.1",
   "private": true,
   "type": "module",
-  "description": "Local visual interface for the EUREKA42 ASES Framework (served by `ases ui`)",
+  "description": "Local visual interface for the EUREKA42 Framework (served by `ases ui`)",
   "license": "Apache-2.0",
   "scripts": {
     "dev": "vite",

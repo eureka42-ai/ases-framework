@@ -1,4 +1,4 @@
-# `ases ui` — interface visual local do EUREKA42 ASES Framework
+# `ases ui` — interface visual local do EUREKA42 Framework
 
 Data: 2026-11-26 · Estado: APROVADO pelo responsável (abordagem A; fonte ASES-300 no pacote)
 Protótipo de referência (descartável): `.superpowers/brainstorm/72847-1795736218/content/ases-ui-prototipo.html`

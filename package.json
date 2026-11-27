@@ -2,7 +2,7 @@
   "name": "eureka42-ases-framework",
   "version": "0.0.0-dev",
   "private": true,
-  "description": "EUREKA42 ASES Framework development workspace",
+  "description": "EUREKA42 Framework development workspace",
   "type": "module",
   "packageManager": "pnpm@10.20.0",
   "engines": {

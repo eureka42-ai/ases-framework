@@ -70,7 +70,7 @@ test("dashboard can export structured JSON and keeps missing local activity in a
   const html = renderDashboardHtml(data);
   assert.match(html, /Nenhum checkpoint de workflow/);
   assert.match(html, /Nenhum trace local disponível/);
-  assert.match(html, /O ASES não estima custos ausentes/);
+  assert.match(html, /A ASES-CLI não estima custos ausentes/);
 });
 
 test("dashboard CLI returns HTML by default and JSON without creating output files", async () => {

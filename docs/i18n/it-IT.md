@@ -1,4 +1,4 @@
-# Guida rapida a EUREKA42 ASES Framework
+# Guida rapida a EUREKA42 Framework
 
 ## Requisiti e installazione
 

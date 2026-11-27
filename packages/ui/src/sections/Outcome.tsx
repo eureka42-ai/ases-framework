@@ -50,7 +50,7 @@ export function GenerateSection() {
   const blocking = api.findings.filter((f) => f.severity !== "warn").length;
 
   return <>
-    <Header eyebrow="8 · Gerar" title="Até onde você quer ir agora?">Você pode começar pelo nível 1 e subir depois, sem refazer nada. Antes de gravar, o ASES mostra exatamente o que vai mudar.</Header>
+    <Header eyebrow="8 · Gerar" title="Até onde você quer ir agora?">Você pode começar pelo nível 1 e subir depois, sem refazer nada. Antes de gravar, a ASES-CLI mostra exatamente o que vai mudar.</Header>
     <div className="levels">{LEVELS.map(([n, t, d]) => { const dis = n === 3 && !template; return <button key={n} className="level" aria-pressed={level === n} aria-disabled={dis} onClick={() => !dis && update({ level: n })}>
       <div className="n">{n}</div><h3>{t}</h3><p>{d}</p>
       {dis ? <p style={{ marginTop: 8, color: "var(--ambar)" }}>Sem modelo para {[answers.language, project.framework].filter(Boolean).join(" + ") || "esta stack"} ainda.</p> : n === 3 ? <p style={{ marginTop: 8 }} className="mono">modelo: {template}</p> : null}
@@ -121,7 +121,7 @@ export function OverviewSection({ onGo }: { onGo(id: SectionId): void }) {
   const firstOpen = STEPS.find((s) => s.status(api) !== "done");
   const next = firstErr ? { id: firstErr.section as SectionId, m: firstErr.message } : firstOpen ? { id: firstOpen.id, m: `Continue por ${firstOpen.title}: ${firstOpen.description.toLowerCase()}.` } : { id: "gerar" as SectionId, m: "Tudo definido. Gere o projeto." };
   const tabs = <div className="tabs" role="tablist">{([["resumo", "Resumo"], ["acomp", "Acompanhamento"]] as const).map(([v, l]) => <button key={v} role="tab" aria-selected={tab === v} onClick={() => setTab(v)}>{l}</button>)}</div>;
-  if (tab === "acomp") return <><Header eyebrow="Visão geral" title="Acompanhamento da construção">O ASES compara o que está sendo construído com o plano. Cada requisito acende uma luz conforme a evidência registrada.</Header>{tabs}<Tracking /></>;
+  if (tab === "acomp") return <><Header eyebrow="Visão geral" title="Acompanhamento da construção">A ASES-CLI compara o que está sendo construído com o plano. Cada requisito acende uma luz conforme a evidência registrada.</Header>{tabs}<Tracking /></>;
   return <>
     <Header eyebrow="Visão geral" title={api.answers.name}>Tudo o que define o projeto, com o que já está pronto e o que falta. Clique numa seção para editar.</Header>
     {tabs}

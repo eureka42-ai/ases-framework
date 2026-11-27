@@ -1,6 +1,8 @@
-# EUREKA42 ASES Framework
+# EUREKA42 Framework
 
-**From specification to verified software.** The ASES Framework is a local-first, vendor-neutral toolkit for agent-assisted software engineering. It connects requirements, decisions, implementation tasks, test results, and verifiable evidence through a CLI, read-only MCP server, and project-level host integrations.
+**From specification to verified software.** The EUREKA42 Framework is a local-first, vendor-neutral toolkit for agent-assisted software engineering. It connects requirements, decisions, implementation tasks, test results, and verifiable evidence through a CLI, read-only MCP server, and project-level host integrations.
+
+Day to day, you use the framework through **ASES-CLI by EUREKA42**: the command-line tool, run as `ases`, which includes the `ases ui` visual interface.
 
 > **Development release:** `0.1.0-rc.1`. The npm package has not been published. Host integrations are experimental and are not declared officially supported. ASES-300 source homologation and release rights approval remain open. See [project status](STATUS.md), [roadmap](docs/ROADMAP.md), and [release gates](docs/RELEASE.md).
 

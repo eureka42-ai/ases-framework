@@ -10,7 +10,7 @@ const templates: ProjectTemplate[] = [
     { path: "src/index.ts", content: 'import Fastify from "fastify";\n\nconst app = Fastify({ logger: true });\napp.get("/health", async () => ({ status: "ok", service: "{{project}}" }));\n\nconst port = Number(process.env.PORT ?? 3000);\nawait app.listen({ port, host: process.env.HOST ?? "127.0.0.1" });\n' },
     { path: ".gitignore", content: "node_modules/\ndist/\n.env\n" },
     { path: ".env.example", content: "PORT=3000\nHOST=127.0.0.1\n" },
-    { path: "README.md", content: "# {{project}}\n\nNode.js API scaffolded by EUREKA42 ASES Framework.\n\n## Start\n\n```sh\nnpm install\nnpm run dev\n```\n\nHealth check: `GET /health`. Review the generated configuration before exposing the service publicly.\n" }
+    { path: "README.md", content: "# {{project}}\n\nNode.js API scaffolded by EUREKA42 Framework.\n\n## Start\n\n```sh\nnpm install\nnpm run dev\n```\n\nHealth check: `GET /health`. Review the generated configuration before exposing the service publicly.\n" }
   ] },
   { id: "python-fastapi", name: "Python FastAPI", language: "Python", stack: "Python + FastAPI + pytest", files: [
     { path: "pyproject.toml", content: '[project]\nname = "{{project}}"\nversion = "0.1.0"\nrequires-python = ">=3.11"\ndependencies = ["fastapi>=0.115,<1", "uvicorn[standard]>=0.30,<1"]\n\n[project.optional-dependencies]\ndev = ["pytest>=8,<9", "httpx>=0.27,<1"]\n\n[tool.pytest.ini_options]\ntestpaths = ["tests"]\n' },
@@ -20,7 +20,7 @@ const templates: ProjectTemplate[] = [
     { path: "tests/__init__.py", content: "" },
     { path: ".gitignore", content: "__pycache__/\n.venv/\n.pytest_cache/\n.env\n" },
     { path: ".env.example", content: "HOST=127.0.0.1\nPORT=8000\n" },
-    { path: "README.md", content: "# {{project}}\n\nFastAPI service scaffolded by EUREKA42 ASES Framework.\n\n## Start\n\n```sh\npython -m venv .venv\n. .venv/bin/activate\npip install -e '.[dev]'\nuvicorn app.main:app --reload\n```\n\nHealth check: `GET /health`.\n" }
+    { path: "README.md", content: "# {{project}}\n\nFastAPI service scaffolded by EUREKA42 Framework.\n\n## Start\n\n```sh\npython -m venv .venv\n. .venv/bin/activate\npip install -e '.[dev]'\nuvicorn app.main:app --reload\n```\n\nHealth check: `GET /health`.\n" }
   ] },
   { id: "react-vite-ts", name: "React + Vite TypeScript", language: "TypeScript", stack: "React + Vite", files: [
     { path: "package.json", content: '{\n  "name": "{{project}}",\n  "private": true,\n  "type": "module",\n  "scripts": { "dev": "vite", "build": "tsc -b && vite build", "preview": "vite preview" },\n  "dependencies": { "react": "^19.0.0", "react-dom": "^19.0.0" },\n  "devDependencies": { "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0", "@vitejs/plugin-react": "^4.0.0", "typescript": "^5.0.0", "vite": "^6.0.0" }\n}\n' },
@@ -30,7 +30,7 @@ const templates: ProjectTemplate[] = [
     { path: "vite.config.ts", content: 'import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\nexport default defineConfig({ plugins: [react()] });\n' },
     { path: "tsconfig.json", content: '{\n  "compilerOptions": { "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler", "strict": true, "jsx": "react-jsx", "noEmit": true, "skipLibCheck": true },\n  "include": ["src", "vite.config.ts"]\n}\n' },
     { path: ".gitignore", content: "node_modules/\ndist/\n.env\n" },
-    { path: "README.md", content: "# {{project}}\n\nReact application scaffolded by EUREKA42 ASES Framework.\n\n## Start\n\n```sh\nnpm install\nnpm run dev\n```\n" }
+    { path: "README.md", content: "# {{project}}\n\nReact application scaffolded by EUREKA42 Framework.\n\n## Start\n\n```sh\nnpm install\nnpm run dev\n```\n" }
   ] }
 ];
 

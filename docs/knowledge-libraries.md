@@ -1,6 +1,6 @@
 # Bibliotecas de conhecimento curadas
 
-O CLI inclui `eureka42-ases-foundations` (v1.0.0), um pack original mantido pelo Eureka42 ASES Framework e distribuído sob Apache-2.0, alinhado à licença do repositório. Seu manifesto registra criador, base dos direitos, data de revisão, versão, licença SPDX e a citação de cada documento. O instalador calcula SHA-256 de cada fonte e preserva licença/versão em cada chunk do índice lexical RAG.
+O CLI inclui `eureka42-ases-foundations` (v1.0.0), um pack original mantido pelo EUREKA42 Framework e distribuído sob Apache-2.0, alinhado à licença do repositório. Seu manifesto registra criador, base dos direitos, data de revisão, versão, licença SPDX e a citação de cada documento. O instalador calcula SHA-256 de cada fonte e preserva licença/versão em cada chunk do índice lexical RAG.
 
 ```sh
 ases knowledge list

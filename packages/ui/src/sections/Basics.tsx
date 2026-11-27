@@ -45,7 +45,7 @@ export function StackSection() {
   const fws = a.language ? LANGS[a.language]?.fw ?? [] : [];
   const hint = state.context.language;
   return <>
-    <Header eyebrow="2 · Linguagem e stack" title="Com que tecnologia o sistema será feito">Se você ainda não sabe, deixe em branco: o ASES propõe uma opção com justificativa, sempre como PROPOSED, nunca confirmada sozinha.</Header>
+    <Header eyebrow="2 · Linguagem e stack" title="Com que tecnologia o sistema será feito">Se você ainda não sabe, deixe em branco: a ASES-CLI propõe uma opção com justificativa, sempre como PROPOSED, nunca confirmada sozinha.</Header>
     {state.context.files.length > 0 && <div className="note ok" style={{ marginBottom: 18 }}><span className="ni">⌕</span><div>Encontrei <span className="mono">{state.context.files.join(", ")}</span> nesta pasta{hint ? <>, o que indica <b>{hint}</b></> : null}. É só uma pista; a escolha é sua.</div></div>}
     <div className="block"><h3>Linguagem</h3><div className="opts">{Object.entries(LANGS).map(([l, o]) =>
       <button key={l} className="opt" aria-pressed={a.language === l} onClick={() => { updateAnswers({ language: l }); update({ framework: undefined }); }}><span className="ic">{o.ic}</span><b>{l}</b><small>{o.fw.slice(0, 3).join(", ")}{o.fw.length > 3 ? "…" : ""}</small></button>)}</div></div>
@@ -68,7 +68,7 @@ export function HarnessSection() {
     update({ hosts });
   };
   return <>
-    <Header eyebrow="3 · Harness" title="Quais IAs trabalham no projeto e com que regras">A IA principal implementa; o revisor confere de forma independente. Cada uma usa a própria conta e cota. O ASES nunca faz login por você.</Header>
+    <Header eyebrow="3 · Harness" title="Quais IAs trabalham no projeto e com que regras">A IA principal implementa; o revisor confere de forma independente. Cada uma usa a própria conta e cota. A ASES-CLI nunca faz login por você.</Header>
     <div className="hosts">{HOST_IDS.map((id) => {
       const d = state.hosts.find((h) => h.id === id);
       return <div key={id} className={`host ${p.hosts[id] !== "Desligado" ? "on" : ""}`}>

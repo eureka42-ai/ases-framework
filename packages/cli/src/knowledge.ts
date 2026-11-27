@@ -11,8 +11,8 @@ const pack = {
   license: "Apache-2.0",
   rights: { creator: "Eureka42 AI", basis: "Original editorial content maintained in this repository and distributed under its Apache-2.0 license.", reviewedAt: "2026-11-15" },
   sources: [
-    { path: "principles.md", title: "ASES engineering principles", citation: "Original Eureka42 ASES Framework knowledge pack, version 1.0.0." },
-    { path: "delivery.md", title: "Verified delivery workflow", citation: "Original Eureka42 ASES Framework knowledge pack, version 1.0.0." }
+    { path: "principles.md", title: "ASES engineering principles", citation: "Original EUREKA42 Framework knowledge pack, version 1.0.0." },
+    { path: "delivery.md", title: "Verified delivery workflow", citation: "Original EUREKA42 Framework knowledge pack, version 1.0.0." }
   ]
 } as const;
 

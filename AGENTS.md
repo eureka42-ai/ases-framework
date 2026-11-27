@@ -1,4 +1,4 @@
-# EUREKA42 ASES Framework
+# EUREKA42 Framework
 
 Leia primeiro `STATUS.md` e consulte o documento-mestre somente para o escopo em trabalho.
 

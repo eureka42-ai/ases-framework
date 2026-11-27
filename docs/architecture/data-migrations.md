@@ -1,6 +1,6 @@
 # Data and migration boundaries
 
-The ASES Framework currently has no database server, SQL schema, ORM, or database migration runner. Its own workspace state is stored as versioned JSON/Markdown files beneath `.ases/`; the project's selected application database is a recommendation recorded for the user's application and is not provisioned or migrated by this CLI.
+The EUREKA42 Framework currently has no database server, SQL schema, ORM, or database migration runner. Its own workspace state is stored as versioned JSON/Markdown files beneath `.ases/`; the project's selected application database is a recommendation recorded for the user's application and is not provisioned or migrated by this CLI.
 
 ## Current guarantees
 
