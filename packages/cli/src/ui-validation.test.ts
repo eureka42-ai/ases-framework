@@ -91,3 +91,10 @@ test("proposed ADRs are warnings", () => {
   const i = base(); i.adrs = [{ id: "ADR-001", status: "PROPOSED" }];
   assert.ok(has(validateUiProject(i), "adr", "warn"));
 });
+
+test("product requirement titles must be one non-empty line", () => {
+  const bad = (title: string) => UiProjectSchema.safeParse({ ...defaultUiProject(), productRequirements: [{ title, acceptance: "x" }] }).success;
+  assert.equal(bad(""), false);
+  assert.equal(bad("a\n### REQ-399 — injetado"), false);
+  assert.equal(bad("Agendar consulta"), true);
+});

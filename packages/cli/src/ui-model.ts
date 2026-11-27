@@ -1,6 +1,7 @@
 // Pure module: shared with the browser UI, so it must not import node:* at runtime.
 import { z } from "zod";
 import type { HostId } from "./host-plan.js";
+import { APPLICATION_TYPES } from "./recommendations.js";
 
 const role = z.enum(["Principal", "Revisor", "Executor", "Desligado"]);
 const step = z.object({
@@ -21,11 +22,21 @@ export const UiProjectSchema = z.object({
   integrations: z.object({ mcp: z.boolean(), github: z.boolean(), gitlab: z.boolean(), mcpHttp: z.boolean(), oidc: z.boolean(), otlp: z.boolean(), sandbox: z.boolean() }),
   view: z.enum(["wiz", "panel", "map"]).optional(),
   level: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  productRequirements: z.array(z.object({ title: z.string(), acceptance: z.string() })),
+  // One line each: the markdown renderer turns titles into "### REQ-NNN — title" headings.
+  productRequirements: z.array(z.object({ title: z.string().trim().min(1).regex(/^[^\r\n]+$/), acceptance: z.string().regex(/^[^\r\n]*$/) })),
   workflow: z.object({ id: z.string(), title: z.string(), steps: z.array(step) }).optional()
 }).strict();
 
 export type UiProject = z.infer<typeof UiProjectSchema>;
+
+const optionalText = z.string().regex(/^[^\r\n]*$/).optional();
+export const UiAnswersSchema = z.object({
+  name: z.string().regex(/^[^\r\n]*$/),
+  applicationType: z.enum(APPLICATION_TYPES),
+  language: optionalText, hosting: optionalText, database: optionalText,
+  expectedScale: z.enum(["small", "medium", "large"]),
+  sensitiveData: z.boolean()
+}).strict();
 export type UiRole = z.infer<typeof role>;
 export type UiHosts = Record<HostId, UiRole>;
 

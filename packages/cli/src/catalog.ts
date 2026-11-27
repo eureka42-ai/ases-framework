@@ -92,7 +92,7 @@ export function renderProductRequirementsMarkdown(items: Array<{ title: string; 
 export async function syncProductRequirements(sourcePath: string, workspace: string, productId: string): Promise<{ count: number; hash: string; output: string; added: string[]; kept: string[] }> {
   const source = await readFile(resolve(sourcePath), "utf8");
   const hash = createHash("sha256").update(source).digest("hex");
-  const allHeadings = [...source.matchAll(/^###\s+(REQ-(\d{3}))\s+[—-]\s+(.+)$/gm)];
+  const allHeadings = [...source.matchAll(/^###[ \t]+(REQ-(\d{3}))[ \t]+[—-][ \t]+(\S.*)$/gm)];
   const headings = allHeadings.filter((heading) => Number(heading[2]) >= 301 && Number(heading[2]) <= 500);
   const incoming = parseRequirements(sourcePath, source, hash, allHeadings, headings);
   const expected = incoming.map((_, i) => `REQ-${301 + i}`);

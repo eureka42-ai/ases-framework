@@ -91,3 +91,40 @@ test("re-planning an applied level 2 creates nothing and re-applying is a no-op"
   await applyUiPlan(root, 2, again.hash);
   assert.deepEqual(await listAll(root), before);
 });
+
+test("validation errors block apply before any write", async () => {
+  const root = await mkdtemp(join(tmpdir(), "ases-ui-apply-"));
+  const { revision } = await saveUiProject(root, defaultUiProject(), "none");
+  await saveUiAnswers(root, { name: "", applicationType: "web", expectedScale: "small", sensitiveData: false }, revision);
+  const before = await listAll(root);
+  const plan = await buildUiPlan(root, 1);
+  assert.ok(plan.conflicts.some((c) => c.path === "(validação)"), JSON.stringify(plan.conflicts));
+  await assert.rejects(applyUiPlan(root, 1, plan.hash), (e: unknown) => e instanceof UiApplyError && e.code === "PLAN_CONFLICT");
+  assert.deepEqual(await listAll(root), before);
+});
+
+test("removing a product requirement that would renumber a decided one is a conflict", async () => {
+  const items = [{ title: "A", acceptance: "a" }, { title: "B", acceptance: "b" }, { title: "C", acceptance: "c" }];
+  const root = await setup({ productRequirements: items });
+  const first = await buildUiPlan(root, 1);
+  await applyUiPlan(root, 1, first.hash);
+  const { updateRequirement } = await import("./catalog.js");
+  await updateRequirement(root, "REQ-303", "READY", { productId: "clinica" });
+  const state = await loadUiState(root);
+  await saveUiProject(root, { ...state.project, productRequirements: [items[0]!, items[2]!] }, state.revision);
+  const md = await readFile(join(root, "docs", "requirements", "REQ-301-plus.md"), "utf8");
+  const plan = await buildUiPlan(root, 1);
+  assert.ok(plan.conflicts.some((c) => c.path.startsWith(".ases/catalogs/products/")), JSON.stringify(plan.conflicts));
+  await assert.rejects(applyUiPlan(root, 1, plan.hash));
+  assert.equal(await readFile(join(root, "docs", "requirements", "REQ-301-plus.md"), "utf8"), md);
+});
+
+test("a hand-edited REQ-301-plus.md is a conflict, not overwritten", async () => {
+  const root = await setup({ productRequirements: [{ title: "A", acceptance: "a" }] });
+  const first = await buildUiPlan(root, 1);
+  await applyUiPlan(root, 1, first.hash);
+  const path = join(root, "docs", "requirements", "REQ-301-plus.md");
+  await writeFile(path, (await readFile(path, "utf8")) + "\nNota escrita à mão.\n");
+  const plan = await buildUiPlan(root, 1);
+  assert.ok(plan.conflicts.some((c) => c.path === "docs/requirements/REQ-301-plus.md"), JSON.stringify(plan.conflicts));
+});

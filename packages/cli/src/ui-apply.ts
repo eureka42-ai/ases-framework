@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { access, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
-import { renderProductRequirementsMarkdown, syncProductRequirements } from "./catalog.js";
+import { readCatalog, renderProductRequirementsMarkdown, syncProductRequirements } from "./catalog.js";
 import { applyHostIntegration } from "./host-install.js";
 import { createHostPlan, type HostId } from "./host-plan.js";
 import { initProject } from "./index.js";
@@ -23,6 +23,28 @@ const ADR_TOPICS = [
   { prefix: "Hospedagem", value: (a: InterviewAnswers) => a.hosting, why: "Define ambiente, custos e observabilidade." },
   { prefix: "Harness", value: (_a: InterviewAnswers, s: UiState) => { const p = Object.entries(s.project.hosts).find(([, r]) => r === "Principal"); return p ? `${p[0]} como IA principal` : undefined; }, why: "Define quem implementa e quem revisa." }
 ] as const;
+
+const PRODUCT_MD = "docs/requirements/REQ-301-plus.md";
+const GENERATED = ".ases/ui-generated.json";
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+async function generatedHashes(root: string): Promise<Record<string, string>> {
+  try { return JSON.parse(await readFile(join(root, GENERATED), "utf8")) as Record<string, string>; } catch { return {}; }
+}
+
+/** Product requirement ids are positional; refuse a change that would move a decided requirement to another title. */
+async function productRenumberConflicts(root: string, state: UiState, productId: string): Promise<UiPlan["conflicts"]> {
+  let existing: Array<{ id: string; title: string; status: string; evidence?: unknown[] }> = [];
+  try { existing = (await readCatalog(root, productId)).requirements; } catch { return []; }
+  const items = state.project.productRequirements;
+  const out: UiPlan["conflicts"] = [];
+  for (const req of existing) {
+    const index = Number(req.id.slice(4)) - 301;
+    const decided = req.status !== "PENDING" || (req.evidence?.length ?? 0) > 0;
+    const next = items[index];
+    if (decided && (!next || next.title.trim() !== req.title)) out.push({ path: `.ases/catalogs/products/${productId}.json`, reason: `${req.id} (${req.status}) seria removido ou passaria a ser "${next?.title ?? "—"}". Remova ou reordene só requisitos ainda PENDING.` });
+  }
+  return out;
+}
 
 const exists = async (path: string) => { try { await access(path); return true; } catch { return false; } };
 const answersOf = (s: UiState): InterviewAnswers => s.answers ?? { name: s.workspace.split(/[\\/]/).pop() ?? "projeto", applicationType: "web", expectedScale: "small", sensitiveData: false };
@@ -66,13 +88,19 @@ export async function buildUiPlan(workspace: string, level: UiLevel): Promise<Ui
     else conflicts.push({ path, reason: "O arquivo já existe e não será sobrescrito." });
   };
 
+  for (const finding of state.findings.filter((f) => f.severity === "error")) conflicts.push({ path: "(validação)", reason: finding.message });
   const initFiles = [".ases/config.json", ".ases/STATUS.md", "NEXT_STEPS.md", ".ases/install-manifest.json"];
   if (await exists(join(root, ".ases", "config.json"))) keep.push(...initFiles);
   else for (const f of initFiles) await add(f);
   for (const f of [".ases/interview.json", ".ases/SPEC.md"]) await add(f, true);
   if (state.project.productRequirements.length) {
-    await add("docs/requirements/REQ-301-plus.md", true);
-    await add(`.ases/catalogs/products/${slugify(answersOf(state).name)}.json`, true);
+    const productId = slugify(answersOf(state).name);
+    const current = await readFile(join(root, PRODUCT_MD), "utf8").catch(() => null);
+    if (current !== null && (await generatedHashes(root))[PRODUCT_MD] !== sha(current)) conflicts.push({ path: PRODUCT_MD, reason: "O arquivo foi editado fora da interface e não será sobrescrito." });
+    else await add(PRODUCT_MD, true);
+    await add(`.ases/catalogs/products/${productId}.json`, true);
+    await add(GENERATED, true);
+    conflicts.push(...await productRenumberConflicts(root, state, productId));
   }
   for (const adr of pendingAdrs(state)) await add(adr.path);
 
@@ -117,8 +145,10 @@ export async function applyUiPlan(workspace: string, level: UiLevel, expectedHas
   if (state.project.productRequirements.length) {
     const source = join(root, "docs", "requirements", "REQ-301-plus.md");
     await mkdir(join(root, "docs", "requirements"), { recursive: true });
-    await writeFile(source, renderProductRequirementsMarkdown(state.project.productRequirements));
+    const markdown = renderProductRequirementsMarkdown(state.project.productRequirements);
+    await writeFile(source, markdown);
     await syncProductRequirements(source, root, slugify(answers.name));
+    await writeFile(join(root, GENERATED), `${JSON.stringify({ ...(await generatedHashes(root)), [PRODUCT_MD]: sha(markdown) }, null, 2)}\n`);
   }
   for (const adr of pendingAdrs(state)) {
     await mkdir(join(root, "docs", "adr"), { recursive: true });

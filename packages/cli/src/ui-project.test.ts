@@ -65,3 +65,14 @@ test("answers draft wins over interview.json and changes the revision", async ()
 test("slugify strips accents and spaces", () => {
   assert.equal(slugify("Clínica São José 2"), "clinica-sao-jose-2");
 });
+
+test("invalid answers are rejected and an invalid answers file is reported then restorable", async () => {
+  const root = await ws();
+  await assert.rejects(saveUiAnswers(root, undefined as unknown as never, "none"), (e: unknown) => e instanceof UiProjectError && e.code === "INVALID");
+  await assert.rejects(saveUiAnswers(root, { name: 1 } as unknown as never, "none"), (e: unknown) => e instanceof UiProjectError && e.code === "INVALID");
+  await mkdir(join(root, ".ases"));
+  await writeFile(join(root, ".ases", "ui-answers.json"), "undefined");
+  await assert.rejects(loadUiState(root), (e: unknown) => e instanceof UiProjectError && e.code === "INVALID");
+  await quarantineUiProject(root);
+  assert.equal((await loadUiState(root)).answers, null);
+});

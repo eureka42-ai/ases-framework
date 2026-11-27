@@ -65,6 +65,7 @@ export function RequirementsSection() {
   const addDomain = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key !== "Enter" || !draft.trim()) return;
     const [title, acceptance = ""] = draft.split("::").map((x) => x.trim());
+    if (!title) { toast("Escreva um título antes de \"::\".", "warn"); return; }
     update({ productRequirements: [...project.productRequirements, { title: title ?? "", acceptance }] });
     setDraft(""); toast(`REQ-${301 + project.productRequirements.length} adicionado. Ele entra no catálogo do produto no Gerar.`);
   };

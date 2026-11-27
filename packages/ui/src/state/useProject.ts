@@ -67,7 +67,7 @@ export function useProject(store: ProjectStore, toast: (m: string, k?: ToastKind
         const s = await store.load();
         apply(s, Object.keys(pending.current).length > 0);
       } catch (e) {
-        if (e instanceof StoreError && e.status === 409) { toast("O projeto mudou fora da interface. Recarreguei a versão atual.", "warn"); await reload(); }
+        if (e instanceof StoreError && e.status === 409) { pending.current = {}; clearTimeout(timer.current); toast("O projeto mudou fora da interface. Recarreguei a versão atual.", "warn"); await reload(); }
         else toast(e instanceof Error ? e.message : String(e), "err");
       }
     });

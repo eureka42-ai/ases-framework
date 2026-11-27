@@ -1,11 +1,12 @@
 import { createHash } from "node:crypto";
 import { lstat, mkdir, readFile, readdir, realpath, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import type { ZodType } from "zod";
 import { assessInterview, type InterviewFinding } from "./assessment.js";
 import { readCatalog } from "./catalog.js";
 import { inspectWorkspaceContext, type WorkspaceContext } from "./interview.js";
 import type { InterviewAnswers } from "./recommendations.js";
-import { UiProjectSchema, defaultUiProject, type UiProject } from "./ui-model.js";
+import { UiAnswersSchema, UiProjectSchema, defaultUiProject, type UiProject } from "./ui-model.js";
 import { validateUiProject, type UiFinding } from "./ui-validation.js";
 
 export class UiProjectError extends Error {
@@ -72,15 +73,31 @@ export async function saveUiProject(workspace: string, project: UiProject, expec
 }
 
 export async function saveUiAnswers(workspace: string, answers: InterviewAnswers, expectedRevision: string): Promise<{ revision: string }> {
-  return guardedSave(workspace, "ui-answers.json", `${JSON.stringify(answers, null, 2)}\n`, expectedRevision);
+  const parsed = UiAnswersSchema.safeParse(answers);
+  if (!parsed.success) throw new UiProjectError("INVALID", "Respostas inválidas", parsed.error.issues);
+  return guardedSave(workspace, "ui-answers.json", `${JSON.stringify(parsed.data, null, 2)}\n`, expectedRevision);
 }
 
+function parseDraft<T>(raw: string, file: string, schema: ZodType<T>): T {
+  let json: unknown;
+  try { json = JSON.parse(raw); } catch (e) { throw new UiProjectError("INVALID", `.ases/${file} não é JSON válido`, [{ message: (e as Error).message }]); }
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) throw new UiProjectError("INVALID", `.ases/${file} não segue o schema`, parsed.error.issues);
+  return parsed.data;
+}
+
+/** Moves aside whichever UI draft file (project.json, ui-answers.json) fails to parse. Returns the first new path, or "". */
 export async function quarantineUiProject(workspace: string): Promise<string> {
   const root = await realpath(workspace);
-  const from = join(root, ".ases", "project.json");
-  const to = `${from}.invalid-${new Date().toISOString().replace(/:/g, "")}`;
-  await rename(from, to);
-  return to;
+  const stamp = new Date().toISOString().replace(/:/g, "");
+  const moved: string[] = [];
+  for (const [file, schema] of [["project.json", UiProjectSchema], ["ui-answers.json", UiAnswersSchema]] as const) {
+    const from = join(root, ".ases", file);
+    const raw = await readOptional(from);
+    if (raw === null) continue;
+    try { parseDraft(raw, file, schema as ZodType<unknown>); } catch { const to = `${from}.invalid-${stamp}`; await rename(from, to); moved.push(to); }
+  }
+  return moved[0] ?? "";
 }
 
 async function readAdrs(root: string): Promise<UiAdr[]> {
@@ -102,16 +119,10 @@ export async function loadUiState(workspace: string): Promise<UiState> {
   const dir = await asesDir(root, false);
   const rawProject = await readOptional(join(dir, "project.json"));
   let project = defaultUiProject();
-  if (rawProject !== null) {
-    let json: unknown;
-    try { json = JSON.parse(rawProject); } catch (e) { throw new UiProjectError("INVALID", `.ases/project.json não é JSON válido`, [{ message: (e as Error).message }]); }
-    const parsed = UiProjectSchema.safeParse(json);
-    if (!parsed.success) throw new UiProjectError("INVALID", ".ases/project.json não segue o schema", parsed.error.issues);
-    project = parsed.data;
-  }
+  if (rawProject !== null) project = parseDraft(rawProject, "project.json", UiProjectSchema);
   const draft = await readOptional(join(dir, "ui-answers.json"));
   const interview = await readOptional(join(dir, "interview.json"));
-  const answers: InterviewAnswers | null = draft ? JSON.parse(draft) : interview ? (JSON.parse(interview) as { answers?: InterviewAnswers }).answers ?? null : null;
+  const answers: InterviewAnswers | null = draft !== null ? parseDraft(draft, "ui-answers.json", UiAnswersSchema) as InterviewAnswers : interview ? (JSON.parse(interview) as { answers?: InterviewAnswers }).answers ?? null : null;
   const context = await inspectWorkspaceContext(root);
 
   const catalog: UiState["catalog"] = { imported: false, counts: {} };
