@@ -93,3 +93,17 @@ test("apply with a wrong hash is 409 and unknown routes serve the app", async ()
     assert.match(await page.text(), /ases ui/);
   } finally { await server.close(); }
 });
+
+test("odd keys and malformed bodies get JSON errors, and the cookie is scoped to the port", async () => {
+  const { server, base, api } = await boot();
+  try {
+    const odd = await fetch(`${base}/api/project?key=${encodeURIComponent("é".repeat(64))}`);
+    assert.equal(odd.status, 401);
+    assert.match(odd.headers.get("content-type") ?? "", /json/);
+    const bad = await api("/api/project", { method: "PUT", body: "{ quebrado" });
+    assert.equal(bad.status, 400);
+    assert.match(bad.headers.get("content-type") ?? "", /json/);
+    const ok = await fetch(`${base}/?key=${server.token}`);
+    assert.match(ok.headers.get("set-cookie") ?? "", new RegExp(`^ases_ui_${server.port}=`));
+  } finally { await server.close(); }
+});

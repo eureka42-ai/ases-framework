@@ -125,7 +125,8 @@ export async function buildUiPlan(workspace: string, level: UiLevel): Promise<Ui
     if (await exists(join(root, "app"))) conflicts.push({ path: "app/", reason: "A pasta do esqueleto já existe." });
     else for (const f of (await applyProjectTemplate(id, join(root, "app"), answers.name, false)).files) create.push(`app/${f}`);
   }
-  const hash = createHash("sha256").update(JSON.stringify({ level, create, update, conflicts })).digest("hex");
+  const adrs = pendingAdrs(state).map((a) => [a.path, a.title]);
+  const hash = createHash("sha256").update(JSON.stringify({ level, create, update, conflicts, adrs })).digest("hex");
   return { level, create, update, keep, conflicts, hash };
 }
 
@@ -161,7 +162,9 @@ export async function applyUiPlan(workspace: string, level: UiLevel, expectedHas
 
 export async function setAdrStatus(workspace: string, id: string, status: "PROPOSED" | "ACCEPTED"): Promise<void> {
   const state = await loadUiState(workspace);
-  const adr = state.adrs.find((a) => a.id === id);
+  const matches = state.adrs.filter((a) => a.id === id);
+  if (matches.length > 1) throw new Error(`${id} tem mais de um arquivo (${matches.map((a) => a.path).join(", ")}); renomeie um deles antes.`);
+  const adr = matches[0];
   if (!adr) throw new Error(`ADR inexistente: ${id}`);
   const path = join(state.workspace, adr.path);
   const lines = (await readFile(path, "utf8")).split("\n");

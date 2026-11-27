@@ -68,7 +68,11 @@ export function useProject(store: ProjectStore, toast: (m: string, k?: ToastKind
         apply(s, Object.keys(pending.current).length > 0);
       } catch (e) {
         if (e instanceof StoreError && e.status === 409) { pending.current = {}; clearTimeout(timer.current); toast("O projeto mudou fora da interface. Recarreguei a versão atual.", "warn"); await reload(); }
-        else toast(e instanceof Error ? e.message : String(e), "err");
+        else {
+          // Keep the unsaved edits (newer edits win); they are sent again with the next change.
+          pending.current = { ...(p ? { project: p } : {}), ...(a ? { answers: a } : {}), ...pending.current };
+          toast(`Não foi possível salvar: ${e instanceof Error ? e.message : String(e)}. Suas alterações continuam na tela.`, "err");
+        }
       }
     });
   }, [apply, reload, store, toast]);

@@ -128,3 +128,19 @@ test("a hand-edited REQ-301-plus.md is a conflict, not overwritten", async () =>
   const plan = await buildUiPlan(root, 1);
   assert.ok(plan.conflicts.some((c) => c.path === "docs/requirements/REQ-301-plus.md"), JSON.stringify(plan.conflicts));
 });
+
+test("changing an ADR's content after the preview invalidates the plan", async () => {
+  const root = await setup();
+  const plan = await buildUiPlan(root, 1);
+  const state = await loadUiState(root);
+  await saveUiAnswers(root, { ...state.answers!, database: "MySQL" }, state.revision);
+  await assert.rejects(applyUiPlan(root, 1, plan.hash), (e: unknown) => e instanceof UiApplyError && e.code === "PLAN_CHANGED");
+});
+
+test("an ambiguous ADR id is refused instead of editing an arbitrary file", async () => {
+  const root = await setup();
+  await mkdir(join(root, "docs", "adr"), { recursive: true });
+  await writeFile(join(root, "docs", "adr", "ADR-001-a.md"), "# ADR-001 — A\n\nStatus: PROPOSED\n");
+  await writeFile(join(root, "docs", "adr", "ADR-001-b.md"), "# ADR-001 — B\n\nStatus: PROPOSED\n");
+  await assert.rejects(setAdrStatus(root, "ADR-001", "ACCEPTED"), /mais de um arquivo/);
+});

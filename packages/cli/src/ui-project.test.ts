@@ -76,3 +76,11 @@ test("invalid answers are rejected and an invalid answers file is reported then 
   await quarantineUiProject(root);
   assert.equal((await loadUiState(root)).answers, null);
 });
+
+test("concurrent saves with the same revision: exactly one wins", async () => {
+  const root = await ws();
+  const results = await Promise.allSettled([saveUiProject(root, { ...defaultUiProject(), problem: "a" }, "none"), saveUiProject(root, { ...defaultUiProject(), problem: "b" }, "none")]);
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  const rejected = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
+  assert.ok(rejected.reason instanceof UiProjectError && rejected.reason.code === "CONFLICT");
+});

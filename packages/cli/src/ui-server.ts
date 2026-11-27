@@ -10,16 +10,18 @@ import { UiApplyError, applyUiPlan, buildUiPlan, setAdrStatus, type UiLevel } fr
 import { UiProjectError, loadUiState, quarantineUiProject, saveUiAnswers, saveUiProject, slugify } from "./ui-project.js";
 
 export const BUNDLED_ASES300 = "ASES-300_DOCUMENTACAO_INTEGRAL.md";
-const COOKIE = "ases_ui";
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'";
 
 class HttpError extends Error { constructor(public status: number, public code: string, message: string, public details?: unknown) { super(message); } }
 
 function sameToken(a: string | undefined, token: string): boolean {
-  if (!a || a.length !== token.length) return false;
-  return timingSafeEqual(Buffer.from(a), Buffer.from(token));
+  if (!a) return false;
+  const given = Buffer.from(a), expected = Buffer.from(token);
+  return given.length === expected.length && timingSafeEqual(given, expected);
 }
-const cookieToken = (req: Request) => req.headers.cookie?.split(";").map((c) => c.trim()).find((c) => c.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
+// Port-scoped cookie: two ases ui sessions on the same machine do not log each other out.
+const cookieName = (port: number) => `ases_ui_${port}`;
+const cookieToken = (req: Request, port: number) => req.headers.cookie?.split(";").map((c) => c.trim()).find((c) => c.startsWith(`${cookieName(port)}=`))?.slice(cookieName(port).length + 1);
 const level = (value: unknown): UiLevel => { if (value === 1 || value === 2 || value === 3) return value; throw new HttpError(400, "BAD_LEVEL", "Nível precisa ser 1, 2 ou 3"); };
 
 export async function startUiServer(options: { workspace: string; port?: number; staticDir: string; sourcesDir: string }): Promise<{ url: string; port: number; token: string; close(): Promise<void> }> {
@@ -39,8 +41,8 @@ export async function startUiServer(options: { workspace: string; port?: number;
     const allowed = [`127.0.0.1:${port}`, `localhost:${port}`];
     if (!allowed.includes(req.headers.host ?? "")) return void res.status(403).json({ code: "BAD_HOST", message: "Host não permitido" });
     const key = typeof req.query["key"] === "string" ? req.query["key"] : undefined;
-    if (sameToken(key, token)) res.setHeader("Set-Cookie", `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/`);
-    else if (!sameToken(cookieToken(req), token)) return void res.status(401).json({ code: "NO_KEY", message: "Abra a URL completa impressa pelo comando ases ui" });
+    if (sameToken(key, token)) res.setHeader("Set-Cookie", `${cookieName(port)}=${token}; HttpOnly; SameSite=Strict; Path=/`);
+    else if (!sameToken(cookieToken(req, port), token)) return void res.status(401).json({ code: "NO_KEY", message: "Abra a URL completa impressa pelo comando ases ui" });
     if (req.method !== "GET" && req.method !== "HEAD" && !allowed.map((h) => `http://${h}`).includes(req.headers.origin ?? "")) return void res.status(403).json({ code: "BAD_ORIGIN", message: "Origem não permitida" });
     next();
   });
@@ -105,6 +107,11 @@ export async function startUiServer(options: { workspace: string; port?: number;
 
   app.use(express.static(options.staticDir, { index: "index.html" }));
   app.use((_req: Request, res: Response) => res.sendFile(join(options.staticDir, "index.html")));
+  // Last resort: malformed JSON bodies and unexpected errors answer in JSON, never with an HTML stack page.
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    const status = typeof (err as { status?: unknown }).status === "number" ? (err as { status: number }).status : 500;
+    res.status(status).json({ code: status === 400 ? "BAD_REQUEST" : "ERROR", message: status === 400 ? "Corpo da requisição inválido" : "Erro interno" });
+  });
 
   const server = createServer(app);
   await new Promise<void>((ok, fail) => { server.once("error", fail); server.listen(options.port ?? 0, "127.0.0.1", () => { server.removeListener("error", fail); ok(); }); });

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { lstat, mkdir, readFile, readdir, realpath, rename, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { ZodType } from "zod";
@@ -53,13 +53,21 @@ async function revisionOf(root: string): Promise<string> {
 }
 
 async function atomicWrite(path: string, content: string): Promise<void> {
-  const tmp = `${path}.${process.pid}.tmp`;
+  const tmp = `${path}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
   await writeFile(tmp, content);
   await rename(tmp, path);
 }
 
+// Serializes check-revision-then-write per workspace, so two interleaved saves cannot both pass the check.
+const locks = new Map<string, Promise<unknown>>();
 async function guardedSave(workspace: string, file: string, content: string, expectedRevision: string): Promise<{ revision: string }> {
   const root = await realpath(workspace);
+  const previous = locks.get(root) ?? Promise.resolve();
+  const run = previous.catch(() => undefined).then(() => unlockedSave(root, file, content, expectedRevision));
+  locks.set(root, run);
+  try { return await run; } finally { if (locks.get(root) === run) locks.delete(root); }
+}
+async function unlockedSave(root: string, file: string, content: string, expectedRevision: string): Promise<{ revision: string }> {
   if ((await revisionOf(root)) !== expectedRevision) throw new UiProjectError("CONFLICT", "O projeto mudou fora da interface");
   const dir = await asesDir(root, true);
   await atomicWrite(join(dir, file), content);
