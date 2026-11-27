@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { SaveQueue } from "./saveQueue";
 import { StoreError, type InterviewAnswers, type ProjectStore, type UiFinding, type UiProject, type UiState } from "../data/ProjectStore";
 
 export type ToastKind = "ok" | "warn" | "err";
@@ -32,14 +33,21 @@ export function useProject(store: ProjectStore, toast: (m: string, k?: ToastKind
   const [answers, setAnswers] = useState<InterviewAnswers | null>(null);
   const [error, setError] = useState<LoadError | null>(null);
   const [visited, setVisited] = useState<Set<string>>(() => new Set());
-  const revision = useRef("none");
-  const pending = useRef<{ project?: UiProject; answers?: InterviewAnswers }>({});
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const chain = useRef<Promise<void>>(Promise.resolve());
+  const hooks = useRef<{ apply(s: UiState, keepLocal: boolean): void; reload(): Promise<void> }>({ apply: () => {}, reload: async () => {} });
+  const queue = useRef<SaveQueue<UiProject, InterviewAnswers, UiState> | null>(null);
+  queue.current ??= new SaveQueue<UiProject, InterviewAnswers, UiState>({
+    saveProject: (p, r) => store.save(p, r),
+    saveAnswers: (a, r) => store.saveAnswers(a, r),
+    load: () => store.load(),
+    onLoaded: (s, keepLocal) => hooks.current.apply(s, keepLocal),
+    onConflict: async () => { clearTimeout(timer.current); toast("O projeto mudou fora da interface. Recarreguei a versão atual.", "warn"); await hooks.current.reload(); },
+    onError: (m) => toast(`Não foi possível salvar: ${m}. Suas alterações continuam na tela.`, "err")
+  }, "none");
   const lastBlocking = useRef<Set<string> | null>(null);
 
   const apply = useCallback((s: UiState, keepLocal: boolean) => {
-    revision.current = s.revision;
+    queue.current!.revision = s.revision;
     setState(s);
     if (!keepLocal) { setProject(s.project); setAnswers(s.answers ?? fallbackAnswers(s)); }
     const blocking = new Set(s.findings.filter((f) => f.severity !== "warn").map((f) => f.key));
@@ -55,35 +63,18 @@ export function useProject(store: ProjectStore, toast: (m: string, k?: ToastKind
     }
   }, [apply, store]);
 
+  hooks.current = { apply, reload };
   useEffect(() => { void reload(); }, [reload]);
 
-  const flush = useCallback(() => {
-    chain.current = chain.current.then(async () => {
-      const { project: p, answers: a } = pending.current;
-      pending.current = {};
-      try {
-        if (p) revision.current = await store.save(p, revision.current);
-        if (a) revision.current = await store.saveAnswers(a, revision.current);
-        const s = await store.load();
-        apply(s, Object.keys(pending.current).length > 0);
-      } catch (e) {
-        if (e instanceof StoreError && e.status === 409) { pending.current = {}; clearTimeout(timer.current); toast("O projeto mudou fora da interface. Recarreguei a versão atual.", "warn"); await reload(); }
-        else {
-          // Keep the unsaved edits (newer edits win); they are sent again with the next change.
-          pending.current = { ...(p ? { project: p } : {}), ...(a ? { answers: a } : {}), ...pending.current };
-          toast(`Não foi possível salvar: ${e instanceof Error ? e.message : String(e)}. Suas alterações continuam na tela.`, "err");
-        }
-      }
-    });
-  }, [apply, reload, store, toast]);
+  const flush = useCallback(() => { void queue.current!.flush(); }, []);
 
   const schedule = useCallback(() => { clearTimeout(timer.current); timer.current = setTimeout(flush, 400); }, [flush]);
   const update = useCallback((patch: Partial<UiProject>) => {
-    setProject((cur) => { if (!cur) return cur; const next = { ...cur, ...patch }; pending.current.project = next; return next; });
+    setProject((cur) => { if (!cur) return cur; const next = { ...cur, ...patch }; queue.current!.setProject(next); return next; });
     schedule();
   }, [schedule]);
   const updateAnswers = useCallback((patch: Partial<InterviewAnswers>) => {
-    setAnswers((cur) => { if (!cur) return cur; const next = { ...cur, ...patch } as InterviewAnswers; pending.current.answers = next; return next; });
+    setAnswers((cur) => { if (!cur) return cur; const next = { ...cur, ...patch } as InterviewAnswers; queue.current!.setAnswers(next); return next; });
     schedule();
   }, [schedule]);
   const markVisited = useCallback((id: string) => setVisited((v) => v.has(id) ? v : new Set(v).add(id)), []);

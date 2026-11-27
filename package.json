@@ -15,7 +15,7 @@
     "build": "tsc -b && node scripts/copy-host-integrations.mjs && pnpm --filter @eureka42/ases-ui build && node scripts/copy-ui-and-sources.mjs",
     "lint": "node scripts/lint.mjs",
     "typecheck": "tsc -b --pretty false",
-    "test:unit": "node scripts/check-config-schema.mjs && node --test packages/cli/dist/**/*.test.js scripts/*.test.mjs",
+    "test:unit": "node scripts/check-config-schema.mjs && node --test packages/cli/dist/**/*.test.js scripts/*.test.mjs \"packages/ui/src/**/*.test.ts\"",
     "smoke": "node scripts/smoke-cli.mjs",
     "check": "tsc -b --pretty false && node scripts/check-config-schema.mjs && node --test packages/cli/dist/**/*.test.js && pnpm run integrations:validate",
     "test": "pnpm run build && pnpm run test:unit && pnpm run integrations:validate",
