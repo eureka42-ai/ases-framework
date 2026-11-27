@@ -40,6 +40,10 @@ Antes de gravar, a tela mostra a lista exata. Arquivo existente com outro conte�
 
 Abrir a interface não grava nada; a primeira alteração cria só `.ases/project.json`. "Aplica" grava `READY`; "N/A" grava `N_A` e exige motivo.
 
+## Projeto vindo da versão online
+
+A versão online do EUREKA42 Framework, no site Eureka42, exporta um `.zip` com `.ases/project.json`, `.ases/ui-answers.json` e `.ases/online-marks.json`. Descompacte na pasta do projeto e rode `ases ui .`: o projeto abre como foi deixado no site. Ao importar o ASES-300 (pela interface ou por `ases catalog import-ases300`), as marcas de `online-marks.json` são aplicadas: `READY`, ou `N_A` com o motivo registrado. Se as marcas tiverem sido feitas sobre outra versão da fonte (`catalogSha256` diferente), elas são ignoradas e o aviso aparece na saída. Um arquivo inválido (ID fora de `REQ-001..REQ-300`, N/A sem motivo, outro estado) cancela a importação sem gravar o catálogo.
+
 ## Segurança
 
 - Escuta só em `127.0.0.1`, porta aleatória por padrão.

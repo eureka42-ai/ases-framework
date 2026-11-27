@@ -54,7 +54,35 @@ function parseRequirements(sourcePath: string, source: string, hash: string, all
   });
 }
 
-export async function importAses300(sourcePath: string, workspace: string): Promise<{ count: number; hash: string; output: string }> {
+export interface OnlineMarksResult { applied: number; ignored?: "SHA_MISMATCH" }
+type OnlineMark = { state: "READY" } | { state: "N_A"; reason: string };
+
+// Marcas exportadas pela versão online do EUREKA42 Framework (.ases/online-marks.json). Validadas por inteiro antes de gravar.
+async function readOnlineMarks(workspace: string): Promise<{ catalogSha256: string; marks: Map<string, OnlineMark> } | null> {
+  const path = join(resolve(workspace), ".ases", "online-marks.json");
+  const info = await lstat(path).catch(() => null);
+  if (!info) return null;
+  if (!info.isFile()) throw new Error("online-marks.json precisa ser um arquivo regular");
+  const fail = (why: string): never => { throw new Error(`online-marks.json inválido: ${why}`); };
+  let data: unknown;
+  try { data = JSON.parse(await readFile(path, "utf8")); } catch { fail("JSON malformado"); }
+  const file = data as { schemaVersion?: unknown; catalogSha256?: unknown; marks?: unknown };
+  if (file.schemaVersion !== "1") fail("schemaVersion precisa ser \"1\"");
+  if (typeof file.catalogSha256 !== "string" || !/^[0-9a-f]{64}$/.test(file.catalogSha256)) fail("catalogSha256 ausente");
+  if (typeof file.marks !== "object" || file.marks === null || Array.isArray(file.marks)) fail("marks precisa ser um objeto");
+  const marks = new Map<string, OnlineMark>();
+  for (const [id, raw] of Object.entries(file.marks as Record<string, unknown>)) {
+    const n = Number(/^REQ-(\d{3})$/.exec(id)?.[1]);
+    if (!(n >= 1 && n <= 300)) fail(`ID fora de REQ-001..REQ-300: ${id}`);
+    const mark = raw as { state?: unknown; reason?: unknown };
+    if (mark?.state === "READY") marks.set(id, { state: "READY" });
+    else if (mark?.state === "N_A" && typeof mark.reason === "string" && mark.reason.trim()) marks.set(id, { state: "N_A", reason: mark.reason.trim() });
+    else fail(`${id} precisa ser READY, ou N_A com motivo`);
+  }
+  return { catalogSha256: file.catalogSha256 as string, marks };
+}
+
+export async function importAses300(sourcePath: string, workspace: string): Promise<{ count: number; hash: string; output: string; onlineMarks?: OnlineMarksResult }> {
   const source = await readFile(resolve(sourcePath), "utf8");
   const hash = createHash("sha256").update(source).digest("hex");
   const headings = [...source.matchAll(/^###\s+(REQ-(\d{3}))\s+[—-]\s+(.+)$/gm)];
@@ -63,10 +91,24 @@ export async function importAses300(sourcePath: string, workspace: string): Prom
   const missing = Array.from({ length: 300 }, (_, i) => `REQ-${String(i + 1).padStart(3, "0")}`).filter((id) => !ids.has(id));
   const duplicates = requirements.length - ids.size;
   if (requirements.length !== 300 || missing.length || duplicates) throw new Error(`Catálogo inválido: encontrados=${requirements.length}, ausentes=${missing.join(",") || "nenhum"}, duplicados=${duplicates}`);
+  const online = await readOnlineMarks(workspace);
+  let onlineMarks: OnlineMarksResult | undefined;
+  if (online && online.catalogSha256 !== hash) onlineMarks = { applied: 0, ignored: "SHA_MISMATCH" };
+  else if (online) {
+    const at = new Date().toISOString();
+    for (const requirement of requirements) {
+      const mark = online.marks.get(requirement.id);
+      if (!mark) continue;
+      if (mark.state === "N_A") requirement.waiver = { justification: mark.reason, createdAt: at };
+      requirement.history = [{ from: requirement.status, to: mark.state, at }];
+      requirement.status = mark.state;
+    }
+    onlineMarks = { applied: online.marks.size };
+  }
   const output = join(resolve(workspace), ".ases", "catalogs", "ases-300.json");
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, `${JSON.stringify({ schemaVersion: "1", catalog: "ases-300", source: { path: basename(sourcePath), sha256: hash }, status: "IMPORTED_NOT_HOMOLOGATED", requirements }, null, 2)}\n`, { flag: "wx" });
-  return { count: requirements.length, hash, output };
+  return { count: requirements.length, hash, output, ...(onlineMarks ? { onlineMarks } : {}) };
 }
 
 export async function importProductRequirements(sourcePath: string, workspace: string, productId: string): Promise<{ count: number; hash: string; output: string }> {

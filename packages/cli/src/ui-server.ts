@@ -71,8 +71,8 @@ export async function startUiServer(options: { workspace: string; port?: number;
     else throw new HttpError(400, "BAD_SOURCE", "Informe source: bundled, ou source: path com caminho absoluto");
     const info = await lstat(source).catch(() => null);
     if (!info?.isFile()) throw new HttpError(400, "BAD_SOURCE", "A fonte precisa ser um arquivo regular");
-    const { count, hash } = await importAses300(source, workspace);
-    return { count, hash };
+    const { count, hash, onlineMarks } = await importAses300(source, workspace);
+    return { count, hash, ...(onlineMarks ? { onlineMarks } : {}) };
   }));
   app.get("/api/requirements", route(async (req) => {
     const catalog = await readCatalog(workspace, req.query["product"] === "1" ? await productId() : undefined).catch(() => ({ requirements: [] }));

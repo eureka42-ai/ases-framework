@@ -433,7 +433,7 @@ export async function run(argv: string[]): Promise<CommandResult> {
     try {
       if (!args[2]) return { exitCode: 2, output: "Uso: ases catalog import-ases300 <arquivo.md> [workspace]" };
       const result = await importAses300(args[2], args[3] ?? process.cwd());
-      return { exitCode: 0, output: json ? JSON.stringify({ ...result, status: "IMPORTED_NOT_HOMOLOGATED" }, null, 2) : `Importados ${result.count} requisitos; fonte ${result.hash}; status IMPORTED_NOT_HOMOLOGATED; saída ${result.output}` };
+      return { exitCode: 0, output: json ? JSON.stringify({ ...result, status: "IMPORTED_NOT_HOMOLOGATED" }, null, 2) : `Importados ${result.count} requisitos; fonte ${result.hash}; status IMPORTED_NOT_HOMOLOGATED; saída ${result.output}${result.onlineMarks ? (result.onlineMarks.ignored ? "; marcas da versão online ignoradas: feitas sobre outra versão da fonte" : `; ${result.onlineMarks.applied} marca(s) da versão online aplicada(s)`) : ""}` };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return { exitCode: 5, output: json ? JSON.stringify({ code: "ASES_CATALOG_IMPORT", error: message }, null, 2) : `Falha ao importar catálogo: ${message}` };
