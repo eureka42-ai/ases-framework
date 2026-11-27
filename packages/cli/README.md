@@ -62,3 +62,9 @@ From the repository root:
 corepack pnpm test
 npm pack --dry-run ./packages/cli
 ```
+
+## Interface visual local (`ases ui`)
+
+`ases ui [workspace]` abre no navegador uma interface local, servida só em `127.0.0.1` com chave de sessão, para definir escopo, stack, harness, integrações, requisitos e arquitetura, com validação ao vivo e geração em três níveis. Veja `docs/cli/ui.md` no repositório.
+
+O pacote inclui, sem alterações, a fonte `ASES-300_DOCUMENTACAO_INTEGRAL.md` em `dist/sources/`, para importar o catálogo offline. Essa fonte **não** está sob a Apache-2.0 (veja `LICENSES.md`), e o catálogo importado fica como `IMPORTED_NOT_HOMOLOGATED`.

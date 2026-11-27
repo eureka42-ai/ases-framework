@@ -138,7 +138,21 @@
     "dist/workspace-path.d.ts",
     "dist/version.js",
     "dist/version.d.ts",
-    "dist/integrations"
+    "dist/ui-model.js",
+    "dist/ui-model.d.ts",
+    "dist/ui-validation.js",
+    "dist/ui-validation.d.ts",
+    "dist/ui-project.js",
+    "dist/ui-project.d.ts",
+    "dist/ui-apply.js",
+    "dist/ui-apply.d.ts",
+    "dist/ui-server.js",
+    "dist/ui-server.d.ts",
+    "dist/open-browser.js",
+    "dist/open-browser.d.ts",
+    "dist/integrations",
+    "dist/ui",
+    "dist/sources"
   ],
   "scripts": {
     "build": "tsc -b",

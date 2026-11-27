@@ -40,6 +40,31 @@ importers:
         specifier: ^5.0.6
         version: 5.0.6
 
+  packages/ui:
+    dependencies:
+      react:
+        specifier: ^19.2.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.2.0
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.2.0
+        version: 19.3.0(@types/react@19.3.0)
+      '@vitejs/plugin-react':
+        specifier: ^5.1.0
+        version: 5.2.0(vite@7.3.8(@types/node@24.19.2))
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^7.2.0
+        version: 7.3.8(@types/node@24.19.2)
+
   packages/workflow-editor:
     dependencies:
       react:

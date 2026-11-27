@@ -7,7 +7,7 @@ Current candidate: `0.1.0-rc.1` (`next` dist-tag). No npm package or official ho
 - The CLI package has public npm metadata, Node.js `>=22`, a release-candidate version, scoped package access `public`, and prerelease dist-tag `next`.
 - `LICENSE`, `LICENSES.md`, `NOTICE`, and `TRADEMARKS.md` are included in the CLI tarball. Software code is Apache-2.0; the Eureka42 mark and source methodology have separate terms.
 - The package README has source-checkout and post-publication instructions.
-- The owner has confirmed distribution rights for the official repository. The unchanged source bundle is included in Git; it remains excluded from the CLI npm tarball and outside Apache-2.0.
+- The owner has confirmed distribution rights for the official repository. The unchanged source bundle is included in Git and stays outside Apache-2.0. Owner decision of 2026-11-26: the CLI tarball ships only the unchanged ASES-300 Markdown source at `dist/sources/` (hash checked by `scripts/copy-ui-and-sources.mjs`; content checked by `scripts/ui-package.test.mjs`) so `ases ui` can import the catalog offline. ASES-500 and the other source files remain excluded.
 - The CLI, MCP server and host adapters share the same candidate version; Antigravity also has a native plugin manifest and bundled logo.
 - The real tarball was installed in a temporary prefix and ran `ases --version` plus `ases welcome --color` successfully; the first packaging attempt's missing module list was corrected before that pass.
 - Codex executed the green startup command in an authenticated ephemeral session; temporary plugin installation was removed afterward.

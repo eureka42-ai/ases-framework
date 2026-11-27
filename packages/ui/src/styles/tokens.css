@@ -1,0 +1,26 @@
+/* Eureka42 brandbook v1.0 tokens + local OFL fonts. Source: Identidade Visual/brandbook/tokens.css */
+@font-face{font-family:"Inter";src:url("/fonts/Inter-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url("/fonts/Inter-Medium.ttf") format("truetype");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url("/fonts/Inter-SemiBold.ttf") format("truetype");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url("/fonts/Inter-Bold.ttf") format("truetype");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Montserrat";src:url("/fonts/Montserrat-800.ttf") format("truetype");font-weight:800;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("/fonts/JetBrainsMono-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("/fonts/JetBrainsMono-Medium.ttf") format("truetype");font-weight:500;font-style:normal;font-display:swap}
+/* Tokens: Eureka42 brandbook v1.0 (tokens.css) */
+:root{
+  --teal:#0E8A77; --luz:#34D6BC; --ambar:#F2B33D; --coral:#FF7A6B; --violeta:#8B7CF6;
+  --noite:#0A0D13; --s1:#121722; --s2:#1A2130; --linha:#2A3242;
+  --text:#E9EDF2; --muted:#98A2B3;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --num:"Montserrat","Inter",sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --r-s:6px; --r:10px; --r-l:16px;
+  --shadow:0 1px 0 rgb(255 255 255/.04) inset,0 12px 32px -12px rgb(0 0 0/.6);
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-io:cubic-bezier(.77,0,.175,1); --ease-drawer:cubic-bezier(.32,.72,0,1);
+  --press:120ms; --ui:180ms;
+  --logo:#34D6BC; --word:#FFFFFF; --grid:#1d2433; --keyshadow:#070a0f;
+}
+[data-theme=claro]{
+  --luz:#0B7363; --logo:#0E8A77; --word:#13141F; --ambar:#9A6406; --coral:#B42318; --teal:#0E8A77;
+  --noite:#FFFFFF; --s1:#F4F6F7; --s2:#EAEEF1; --linha:#DDE2E7; --text:#13141F; --muted:#5B6472;
+  --grid:#DDE2E7; --keyshadow:#C9D0D7; --shadow:0 1px 2px rgb(19 20 31/.06),0 12px 32px -16px rgb(19 20 31/.18);
+}
