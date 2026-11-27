@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile, mkdir, realpath, stat, lstat, writeFile } from "node:fs/promises";
+import { readFile, mkdir, realpath, rename, stat, lstat, writeFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 export interface GeneralRequirement {
@@ -83,6 +83,40 @@ export async function importProductRequirements(sourcePath: string, workspace: s
   await mkdir(dirname(output), { recursive: true });
   await writeFile(output, `${JSON.stringify({ schemaVersion: "1", catalog: "product", productId, source: { path: basename(sourcePath), sha256: hash }, status: "IMPORTED_NOT_HOMOLOGATED", requirements }, null, 2)}\n`, { flag: "wx" });
   return { count: requirements.length, hash, output };
+}
+
+export function renderProductRequirementsMarkdown(items: Array<{ title: string; acceptance: string }>): string {
+  return items.map((item, i) => `### REQ-${301 + i} — ${item.title.trim()}\n\nCritério de aceite mínimo: ${item.acceptance.trim()}\n`).join("\n");
+}
+
+export async function syncProductRequirements(sourcePath: string, workspace: string, productId: string): Promise<{ count: number; hash: string; output: string; added: string[]; kept: string[] }> {
+  const source = await readFile(resolve(sourcePath), "utf8");
+  const hash = createHash("sha256").update(source).digest("hex");
+  const allHeadings = [...source.matchAll(/^###\s+(REQ-(\d{3}))\s+[—-]\s+(.+)$/gm)];
+  const headings = allHeadings.filter((heading) => Number(heading[2]) >= 301 && Number(heading[2]) <= 500);
+  const incoming = parseRequirements(sourcePath, source, hash, allHeadings, headings);
+  const expected = incoming.map((_, i) => `REQ-${301 + i}`);
+  if (!incoming.length || incoming.length > 200 || incoming.some((item, i) => item.id !== expected[i])) throw new Error(`Requisitos de produto inválidos: esperado REQ-301 em diante, contíguo, entre 1 e 200 itens`);
+  const output = catalogPath(workspace, productId);
+  let existing: GeneralRequirement[] = [];
+  try { existing = (JSON.parse(await readFile(output, "utf8")) as CatalogFile).requirements; } catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+  const ids = new Set(incoming.map((item) => item.id));
+  const dropped = existing.filter((item) => !ids.has(item.id) && (item.evidence?.length ?? 0) > 0);
+  if (dropped.length) throw new Error(`Não é possível remover requisitos com evidência: ${dropped.map((item) => item.id).join(", ")}`);
+  const previous = new Map(existing.map((item) => [item.id, item]));
+  const keys = ["status", "evidence", "history", "traceability", "decision", "waiver", "blocker", "verificationEligibility"] as const;
+  const requirements = incoming.map((item) => {
+    const old = previous.get(item.id);
+    if (!old) return item;
+    const merged: GeneralRequirement = { ...item };
+    for (const key of keys) if (old[key] !== undefined) (merged as unknown as Record<string, unknown>)[key] = old[key];
+    return merged;
+  });
+  await mkdir(dirname(output), { recursive: true });
+  const tmp = `${output}.${process.pid}.tmp`;
+  await writeFile(tmp, `${JSON.stringify({ schemaVersion: "1", catalog: "product", productId, source: { path: basename(sourcePath), sha256: hash }, status: "IMPORTED_NOT_HOMOLOGATED", requirements }, null, 2)}\n`);
+  await rename(tmp, output);
+  return { count: requirements.length, hash, output, added: requirements.filter((item) => !previous.has(item.id)).map((item) => item.id), kept: requirements.filter((item) => previous.has(item.id)).map((item) => item.id) };
 }
 
 export async function readCatalog(workspace: string, productId?: string): Promise<CatalogFile> {

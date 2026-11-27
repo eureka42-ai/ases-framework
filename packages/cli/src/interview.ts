@@ -148,10 +148,11 @@ function renderSpec(result: InterviewResult): string {
   return `# ${answers.name}\n\nStatus: PROPOSED${gates.length ? " — CONFIRMAÇÃO BLOQUEADA" : ""}\n\n## Perfil\n\n- Tipo: ${answers.applicationType}\n- Escala: ${answers.expectedScale}\n- Dados sensíveis: ${answers.sensitiveData ? "sim — revisão obrigatória" : "não informado"}\n\n## Recomendações\n\n${recommendations.map((item) => `- **${item.field} — ${item.value}** (${item.status}): ${item.rationale}`).join("\n")}\n\n## Contradições e riscos\n\n${findings.length ? findings.map((item) => `- **${item.severity} ${item.code}** (${item.field}): ${item.message}${item.evidence ? ` Evidência: ${item.evidence}.` : ""}`).join("\n") : "Nenhuma contradição ou risco bloqueante detectado pela avaliação local."}\n\n## Próximas decisões\n\n1. Resolver contradições e registrar evidências para liberar a confirmação.\n2. Confirmar ou substituir cada recomendação.\n3. Detalhar personas, jornadas, domínio e regras de negócio.\n4. Definir autenticação, autorização, privacidade, integrações e operação.\n5. Transformar decisões confirmadas em requisitos e critérios de aceite.\n`;
 }
 
-export async function runInterview(options: { root: string; answersPath?: string; resume?: boolean; dryRun: boolean; input?: NodeJS.ReadableStream; output?: NodeJS.WritableStream }): Promise<InterviewResult> {
+export async function runInterview(options: { root: string; answersPath?: string; answers?: InterviewAnswers; resume?: boolean; dryRun: boolean; input?: NodeJS.ReadableStream; output?: NodeJS.WritableStream }): Promise<InterviewResult> {
   const root = resolve(options.root);
   let previous: InterviewAnswers | undefined;
-  if (options.resume) {
+  if (options.answers && options.answersPath) throw new Error("answers e --answers não podem ser usados juntos");
+  if (options.resume && !options.answers) {
     if (options.answersPath) throw new Error("--resume e --answers não podem ser usados juntos");
     try {
       const saved = JSON.parse(await readFile(join(root, ".ases", "interview.json"), "utf8")) as { answers?: Record<string, unknown> };
@@ -162,7 +163,7 @@ export async function runInterview(options: { root: string; answersPath?: string
       throw new Error(`Não foi possível retomar .ases/interview.json: ${reason}`);
     }
   }
-  const answers = options.answersPath ? await loadAnswers(options.answersPath) : await promptAnswers({ root, ...(previous ? { previous } : {}), ...(options.input ? { input: options.input } : {}), ...(options.output ? { output: options.output } : {}) });
+  const answers = options.answers ? parseAnswers({ ...options.answers }) : options.answersPath ? await loadAnswers(options.answersPath) : await promptAnswers({ root, ...(previous ? { previous } : {}), ...(options.input ? { input: options.input } : {}), ...(options.output ? { output: options.output } : {}) });
   const workspaceContext = await inspectWorkspaceContext(root);
   const result: InterviewResult = { answers, recommendations: buildRecommendations(answers), findings: assessInterview(answers, workspaceContext) };
   const files = [join(root, ".ases", "interview.json"), join(root, ".ases", "SPEC.md")];
