@@ -80,3 +80,7 @@ AFR-133 adiciona console web local multiusuário, autenticação scrypt, sessõe
 
 O gate M14 não está representado por um requisito AFR separado. O owner autorizou a publicação npm em 2026-11-16; o pacote ainda exige uma identidade npm autenticada ou trusted publishing funcional. A homologação editorial das fontes e o smoke Claude permanecem pendentes.
 
+
+## `ases ui` (2026-11-26)
+
+IMPLEMENTED_LOCALLY: interface visual local conforme `docs/superpowers/specs/2026-11-26-ases-ui-design.md`. Próximo passo planejado (fora deste escopo): versão online simplificada para iniciantes no hotsite Eureka42, reutilizando `packages/ui` com armazenamento no navegador.

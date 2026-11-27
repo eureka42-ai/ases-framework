@@ -12,6 +12,10 @@
 
 The declared Node.js floor is exercised by the CI matrix, but the new workflow revision must pass remotely before those matrix results count as evidence.
 
+## Local visual interface
+
+`ases ui [workspace]` opens a local browser interface (bound to `127.0.0.1`, session key) to define scope, stack, harness, integrations, requirements, architecture and workflows, with live validation and three generation levels. See [docs/cli/ui.md](docs/cli/ui.md) (Portuguese).
+
 ## Install from source
 
 The public package is not available yet. Clone the public Eureka42 repository and build locally:

@@ -22,6 +22,7 @@ Atualizado em: 2026-11-16
 
 ## Implementação atual
 
+- 2026-11-26: `ases ui` IMPLEMENTED_LOCALLY (branch `feat/ases-ui`) — interface visual local (Passo a passo, Painel, Mapa; temas escuro/claro) servida pela CLI em `127.0.0.1` com chave de sessão; validação ao vivo; Gerar em 3 níveis com plano antes de gravar e recusa em conflito; ASES-300 incluída sem alterações no pacote npm (hash conferido no build). `packages/workflow-editor` substituído pela seção Workflows. Evidências: `evidence/UI-2026-11-26-*.md`. Não declarado VERIFIED/SUPPORTED: só macOS arm64 + Chromium exercitados.
 - Monorepo TypeScript strict criado.
 - CLI vertical slice implementado: `help`, `--version`, `init`, `doctor`, `config validate`.
 - `config explain` implementado; `doctor` ampliado para Git, npm e pnpm.

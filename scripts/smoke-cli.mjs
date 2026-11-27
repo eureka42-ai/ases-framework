@@ -19,3 +19,24 @@ try {
 } finally {
   await rm(workspace, { recursive: true, force: true });
 }
+
+// ases ui: starts, serves the app with the session key, refuses requests without it, and stops.
+const { spawn } = await import("node:child_process");
+const uiWorkspace = await mkdtemp(join(tmpdir(), "ases-ui-smoke-"));
+const ui = spawn(process.execPath, [cliPath, "ui", uiWorkspace, "--no-open", "--json"], { stdio: ["ignore", "pipe", "pipe"] });
+try {
+  const line = await new Promise((resolve, reject) => {
+    let out = "";
+    ui.stdout.on("data", (d) => { out += d; if (out.includes("\n")) resolve(out.split("\n")[0]); });
+    ui.on("exit", (code) => reject(new Error(`ases ui exited early (${code})`)));
+  });
+  const { url, port } = JSON.parse(line);
+  const page = await fetch(url);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /<div id="root">/);
+  assert.equal((await fetch(`http://127.0.0.1:${port}/api/project`)).status, 401);
+  process.stdout.write("PASS ases ui smoke (serve with key, reject without key)\n");
+} finally {
+  ui.kill();
+  await rm(uiWorkspace, { recursive: true, force: true });
+}
