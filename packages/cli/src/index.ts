@@ -164,7 +164,7 @@ export function checkNodeVersion(version: string): { status: "pass" | "warn"; re
     : { status: "warn", remediation: "Instale Node.js 22 ou superior, conforme engines.node do projeto." };
 }
 
-async function initProject(rootArg: string | undefined, dryRun: boolean, json: boolean): Promise<CommandResult> {
+export async function initProject(rootArg: string | undefined, dryRun: boolean, json: boolean): Promise<CommandResult> {
   const root = resolve(rootArg ?? process.cwd());
   const name = basename(root);
   const asesDir = join(root, ".ases");

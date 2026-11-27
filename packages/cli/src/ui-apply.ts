@@ -1,0 +1,129 @@
+import { createHash } from "node:crypto";
+import { access, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { isAbsolute, join, relative } from "node:path";
+import { renderProductRequirementsMarkdown, syncProductRequirements } from "./catalog.js";
+import { applyHostIntegration } from "./host-install.js";
+import { createHostPlan, type HostId } from "./host-plan.js";
+import { initProject } from "./index.js";
+import { runInterview } from "./interview.js";
+import type { InterviewAnswers } from "./recommendations.js";
+import { applyProjectTemplate } from "./templates.js";
+import { loadUiState, slugify, type UiState } from "./ui-project.js";
+
+export type UiLevel = 1 | 2 | 3;
+export interface UiPlan { level: UiLevel; create: string[]; update: string[]; keep: string[]; conflicts: Array<{ path: string; reason: string }>; hash: string }
+export class UiApplyError extends Error {
+  constructor(public code: "PLAN_CHANGED" | "PLAN_CONFLICT" | "TEMPLATE_UNAVAILABLE", message: string) { super(message); this.name = "UiApplyError"; }
+}
+
+const TEMPLATES: Record<string, string> = { "typescript|react": "react-vite-ts", "typescript|node.js (api)": "node-ts-api", "python|fastapi": "python-fastapi" };
+const ADR_TOPICS = [
+  { prefix: "Linguagem", value: (a: InterviewAnswers, s: UiState) => a.language ? `${a.language}${s.project.framework ? ` + ${s.project.framework}` : ""}` : undefined, why: "Escolha registrada na seção Linguagem e stack." },
+  { prefix: "Banco de dados", value: (a: InterviewAnswers) => a.database, why: "Afeta modelagem, migrações e backup." },
+  { prefix: "Hospedagem", value: (a: InterviewAnswers) => a.hosting, why: "Define ambiente, custos e observabilidade." },
+  { prefix: "Harness", value: (_a: InterviewAnswers, s: UiState) => { const p = Object.entries(s.project.hosts).find(([, r]) => r === "Principal"); return p ? `${p[0]} como IA principal` : undefined; }, why: "Define quem implementa e quem revisa." }
+] as const;
+
+const exists = async (path: string) => { try { await access(path); return true; } catch { return false; } };
+const answersOf = (s: UiState): InterviewAnswers => s.answers ?? { name: s.workspace.split(/[\\/]/).pop() ?? "projeto", applicationType: "web", expectedScale: "small", sensitiveData: false };
+
+export function templateFor(language: string | undefined, framework: string | undefined): string | undefined {
+  return TEMPLATES[`${(language ?? "").toLowerCase()}|${(framework ?? "").toLowerCase()}`];
+}
+
+function pendingAdrs(state: UiState): Array<{ id: string; path: string; title: string; why: string }> {
+  const answers = answersOf(state);
+  let next = Math.max(0, ...state.adrs.map((a) => Number(a.id.slice(4)))) + 1;
+  const out: Array<{ id: string; path: string; title: string; why: string }> = [];
+  for (const topic of ADR_TOPICS) {
+    const value = topic.value(answers, state);
+    if (!value || state.adrs.some((a) => a.title.startsWith(`${topic.prefix}:`))) continue;
+    const id = `ADR-${String(next++).padStart(3, "0")}`;
+    out.push({ id, path: `docs/adr/${id}-${slugify(topic.prefix)}.md`, title: `${topic.prefix}: ${value}`, why: topic.why });
+  }
+  return out;
+}
+
+const activeHosts = (state: UiState) => (Object.entries(state.project.hosts) as Array<[HostId, string]>).filter(([, role]) => role !== "Desligado").map(([id]) => id);
+
+export async function buildUiPlan(workspace: string, level: UiLevel): Promise<UiPlan> {
+  const root = await realpath(workspace);
+  const state = await loadUiState(root);
+  const create: string[] = [], update: string[] = [], keep: string[] = [], conflicts: UiPlan["conflicts"] = [];
+  const add = async (path: string, ownedUpdate = false) => {
+    if (!(await exists(join(root, path)))) create.push(path);
+    else if (ownedUpdate) update.push(path);
+    else conflicts.push({ path, reason: "O arquivo já existe e não será sobrescrito." });
+  };
+
+  const initFiles = [".ases/config.json", ".ases/STATUS.md", "NEXT_STEPS.md", ".ases/install-manifest.json"];
+  if (await exists(join(root, ".ases", "config.json"))) keep.push(...initFiles);
+  else for (const f of initFiles) await add(f);
+  for (const f of [".ases/interview.json", ".ases/SPEC.md"]) await add(f, true);
+  if (state.project.productRequirements.length) {
+    await add("docs/requirements/REQ-301-plus.md", true);
+    await add(`.ases/catalogs/products/${slugify(answersOf(state).name)}.json`, true);
+  }
+  for (const adr of pendingAdrs(state)) await add(adr.path);
+
+  if (level >= 2) {
+    for (const host of activeHosts(state)) {
+      const plan = await createHostPlan(host, root);
+      for (const file of plan.files) {
+        const path = isAbsolute(file.target) ? relative(root, file.target) : file.target;
+        if (file.action === "CONFLICT") conflicts.push({ path, reason: `Conteúdo diferente do esperado pela integração ${host}.` });
+        else if (file.action === "UNCHANGED") keep.push(path);
+        else if (!create.includes(path)) create.push(path);
+      }
+      create.push(`.ases/host-install-${host}.json`);
+    }
+  }
+  if (level === 3) {
+    const answers = answersOf(state);
+    const id = templateFor(answers.language, state.project.framework);
+    if (!id) throw new UiApplyError("TEMPLATE_UNAVAILABLE", `Sem modelo para ${[answers.language, state.project.framework].filter(Boolean).join(" + ") || "esta stack"} ainda.`);
+    if (await exists(join(root, "app"))) conflicts.push({ path: "app/", reason: "A pasta do esqueleto já existe." });
+    else for (const f of (await applyProjectTemplate(id, join(root, "app"), answers.name, false)).files) create.push(`app/${f}`);
+  }
+  const hash = createHash("sha256").update(JSON.stringify({ level, create, update, conflicts })).digest("hex");
+  return { level, create, update, keep, conflicts, hash };
+}
+
+export async function applyUiPlan(workspace: string, level: UiLevel, expectedHash: string): Promise<{ applied: string[] }> {
+  const root = await realpath(workspace);
+  const plan = await buildUiPlan(root, level);
+  if (plan.hash !== expectedHash) throw new UiApplyError("PLAN_CHANGED", "O plano mudou desde que você abriu. Confira a lista nova.");
+  if (plan.conflicts.length) throw new UiApplyError("PLAN_CONFLICT", `Há ${plan.conflicts.length} conflito(s); nada foi gravado.`);
+  const state = await loadUiState(root);
+  const answers = answersOf(state);
+
+  if (!plan.keep.includes(".ases/config.json")) {
+    const result = await initProject(root, false, true);
+    if (JSON.parse(result.output).status !== "initialized") throw new Error("Falha ao inicializar o workspace");
+  }
+  await runInterview({ root, answers, resume: await exists(join(root, ".ases", "interview.json")), dryRun: false });
+  if (state.project.productRequirements.length) {
+    const source = join(root, "docs", "requirements", "REQ-301-plus.md");
+    await mkdir(join(root, "docs", "requirements"), { recursive: true });
+    await writeFile(source, renderProductRequirementsMarkdown(state.project.productRequirements));
+    await syncProductRequirements(source, root, slugify(answers.name));
+  }
+  for (const adr of pendingAdrs(state)) {
+    await mkdir(join(root, "docs", "adr"), { recursive: true });
+    await writeFile(join(root, adr.path), `# ${adr.id} — ${adr.title}\n\nStatus: PROPOSED\n\n## Contexto\n\n${adr.why}\n\n## Decisão\n\n${adr.title}.\n\n## Consequências\n\nRevisar e aceitar explicitamente antes de tratar como decisão vigente.\n`, { flag: "wx" });
+  }
+  if (level >= 2) for (const host of activeHosts(state)) await applyHostIntegration(host, root, true);
+  if (level === 3) await applyProjectTemplate(templateFor(answers.language, state.project.framework)!, join(root, "app"), answers.name, true);
+  return { applied: [...plan.create, ...plan.update] };
+}
+
+export async function setAdrStatus(workspace: string, id: string, status: "PROPOSED" | "ACCEPTED"): Promise<void> {
+  const state = await loadUiState(workspace);
+  const adr = state.adrs.find((a) => a.id === id);
+  if (!adr) throw new Error(`ADR inexistente: ${id}`);
+  const path = join(state.workspace, adr.path);
+  const lines = (await readFile(path, "utf8")).split("\n");
+  if (!/^Status:/.test(lines[2] ?? "")) throw new Error(`${adr.path}: a linha 3 precisa ser "Status: ..."`);
+  lines[2] = `Status: ${status}`;
+  await writeFile(path, lines.join("\n"));
+}
