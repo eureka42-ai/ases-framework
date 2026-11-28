@@ -1,13 +1,13 @@
 # Host integrations
 
-Status geral: `EXPERIMENTAL`. Codex auto-descobriu a Skill e executou o fallback verde em sessão autenticada; Kimi validou a Skill portátil e Antigravity passou smoke conversacional. Claude passou validação estrutural local, mas ainda falta smoke conversacional autenticado.
+Status geral: `SMOKE_TESTED` (v1.0.0). Codex auto-descobriu a Skill, executou o fallback verde e conectou ao servidor MCP; Kimi validou a Skill portátil; Antigravity passou smoke conversacional; Claude passou smoke autenticado em modo headless. Limites: TUI interativa do Claude e chamada MCP aprovada no Codex não exercitadas.
 
 O EUREKA42 ASES possui um núcleo portátil e artefatos separados por host. Eles não são tratados como equivalentes porque cada CLI possui contratos próprios.
 
 | Host | Artefato | Instalação de desenvolvimento | Estado |
 |---|---|---|---|
 | Codex | Plugin portátil `integrations/codex/` + marketplace `.agents/plugins/` | `codex plugin marketplace add eureka42-ai/ases-framework`; depois `codex plugin add eureka42-ases@eureka42-codex-plugins` | Plugin marketplace isolado e auto-descoberta project-local da Skill passaram; logo RGB verde confirmado sem npm CLI |
-| Claude Code | Plugin em `.claude-plugin/`, duas Skills e marketplace do repositório | `claude plugin marketplace add eureka42-ai/ases-framework --scope local`; depois `claude plugin install eureka42-ases@eureka42-ases-plugins --scope local` | Strict validation e descoberta por instalação isolada passaram; invocação da Skill em conversa pendente |
+| Claude Code | Plugin em `.claude-plugin/`, duas Skills e marketplace do repositório | `claude plugin marketplace add eureka42-ai/ases-framework --scope local`; depois `claude plugin install eureka42-ases@eureka42-ases-plugins --scope local` | Strict validation, descoberta por instalação isolada e invocação de `/eureka42-ases:ases-start` em sessão headless passaram; TUI interativa não exercitada |
 | Google Antigravity CLI (`agy`) | Plugin nativo `integrations/antigravity-cli/` com `plugin.json`, logo, Skill e script de startup | `agy plugin validate --strict ./integrations/antigravity-cli`; depois `agy plugin install ./integrations/antigravity-cli` | Strict validation, plugin enabled e smoke real do `/ases-project-start` passaram em `agy 1.5.9`; logo foi executado antes da pergunta em workspace temporário vazio; ver `evidence/M5-2026-11-16-antigravity.md` |
 | Kimi Code CLI | Skill auto-descoberta em `.agents/skills/` e plugin nativo via `/plugins` | revisar `ases host plan kimi-code <workspace>` e executar `ases host apply kimi-code <workspace> --apply`; opcional: `/plugins install https://github.com/eureka42-ai/ases-framework/tree/main/integrations/kimi-code` | Skill carregada em sessão OAuth real via `--skills-dir`; logo RGB verde exibido antes da primeira pergunta; instalação per-user do plugin nativo não executada |
 | Gemini CLI (legado) | Extensão mantida em `integrations/gemini-cli/` para instalações existentes | `gemini extensions link integrations/gemini-cli` | Compatibilidade histórica; para o CLI Google atual, use o plugin Antigravity acima |

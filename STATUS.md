@@ -1,6 +1,6 @@
 # STATUS
 
-Atualizado em: 2026-11-18
+Atualizado em: 2026-11-28
 
 ## Estado
 
@@ -12,16 +12,18 @@ Atualizado em: 2026-11-18
 - M10: IMPLEMENTED_LOCALLY (memória local com consentimento/escopo/TTL/origem/inspect/delete, ContextBundle com integridade/redaction e import ZIP seguro com preview e contenção de caminhos)
 - M11: IMPLEMENTED_LOCALLY (AFR-084..100; MCP HTTP OAuth Resource Server e testes de rota local; Authorization Server real ainda não exercitado)
 - M12: IMPLEMENTED_LOCALLY (SDK, contrato, integridade, compatibilidade, aprovação de permissões e remoção segura AFR-091..095)
-- M13: IN_PROGRESS (CI Node 22/24, testes, supply-chain, SBOM e provenance passaram nos runs [43833216019](https://github.com/eureka42-ai/ases-framework/actions/runs/43833216019) e [43833461035](https://github.com/eureka42-ai/ases-framework/actions/runs/43833461035); publicação autorizada, mas npm auth, smoke Claude e homologação editorial ainda impedem DONE)
+- M13: IMPLEMENTED (CI Node 22/24, testes, supply-chain, SBOM e provenance passaram nos runs [43833216019](https://github.com/eureka42-ai/ases-framework/actions/runs/43833216019) e [43833461035](https://github.com/eureka42-ai/ases-framework/actions/runs/43833461035); smoke Claude headless passou; autor único, sem contribuições externas a liberar)
+- M14: RELEASED — `@eureka42/ases-cli@1.0.0` publicado no npm (dist-tag `latest`) em 2026-11-28; tag Git `v1.0.0` e [GitHub Release](https://github.com/eureka42-ai/ases-framework/releases/tag/v1.0.0). Aprovações em `evidence/LAUNCH-2026-11-28-v1-owner-approvals.md`.
 - M6: IMPLEMENTED (AFR-041..050 concluídos localmente; probe real é opt-in e ainda não executado contra serviço externo)
 - Repositório Git: branch `main`; plugins Codex/Claude disponíveis no repositório público; AFR-030 implementado nesta rodada
 - Fonte diretora: presente e lida
-- ASES-300: DOCX e conversão Markdown presentes localmente; revisão estrutural confirmou 300 IDs/títulos e hashes íntegros; as 303 páginas foram renderizadas, com inspeção visual amostral registrada em 14 páginas. Homologação editorial segue pendente: há placeholder de sumário, ajuste no pseudocódigo da p. 33 e revisão bibliográfica/editorial solicitada no encerramento do documento.
-- ASES-500 separado: consolidação presente como reconstrução para validação; original independente ausente e homologação pendente.
+- ASES-300: DOCX e conversão Markdown presentes localmente; revisão estrutural confirmou 300 IDs/títulos e hashes íntegros; as 303 páginas foram renderizadas, com inspeção visual amostral registrada em 14 páginas. Aprovado pelo autor para a 1.0.0 em 2026-11-28; os ajustes editoriais (placeholder de sumário, pseudocódigo da p. 33, revisão bibliográfica) ficam para 1.0.x.
+- ASES-500 separado: reconstrução identificada como provisória; original independente ausente; fora do pacote npm.
 - Repositório GitHub público; owner confirmou direitos de distribuição da marca e do pacote de fontes com o projeto oficial; arquivos-fonte continuam fora da licença Apache-2.0 e mantêm ressalvas editoriais.
 
 ## Implementação atual
 
+- 2026-11-28: **v1.0.0 publicada** — `npm install --global @eureka42/ases-cli` (instalação limpa via npm e `npx` verificadas: `ases --version` → 1.0.0). CLI, UI e manifests de host em 1.0.0; `pnpm test` 269/269, supply-chain PASS, `pnpm audit --prod` sem vulnerabilidades; Codex MCP: handshake e listagem de ferramentas passaram (`evidence/M5-2026-11-28-codex-mcp.md`). Limites: TUI interativa do Claude e chamada MCP aprovada no Codex não exercitadas. Pacote com 29,5 MB por logos PNG duplicados (otimização prevista para 1.0.1).
 - 2026-11-26: `ases ui` IMPLEMENTED_LOCALLY (branch `feat/ases-ui`) — interface visual local (Passo a passo, Painel, Mapa; temas escuro/claro) servida pela CLI em `127.0.0.1` com chave de sessão; validação ao vivo; Gerar em 3 níveis com plano antes de gravar e recusa em conflito; ASES-300 incluída sem alterações no pacote npm (hash conferido no build). `packages/workflow-editor` substituído pela seção Workflows. Evidências: `evidence/UI-2026-11-26-*.md`. Não declarado VERIFIED/SUPPORTED: só macOS arm64 + Chromium exercitados.
 - 2026-11-18: revisão completa — `pnpm test` PASS (205/205, build strict, schema sync) e `integrations:validate` PASS. AFR-031 fechado: Claude Code 2.1.328 autenticado carregou o plugin via `--plugin-dir`, executou `/eureka42-ases:ases-start`, renderizou logo RGB verde via `welcome.mjs` antes da primeira pergunta e não alterou o workspace. Achado: comando composto com `$CLAUDE_PLUGIN_ROOT` é recusado pelo verificador de permissões; o agente recuperou com caminho absoluto. Ver `evidence/M5-2026-11-18-claude-smoke.md`.
 
@@ -68,10 +70,10 @@ Atualizado em: 2026-11-18
 - Build TypeScript strict: PASS.
 - Testes automatizados: PASS (205/205; inclui backup cifrado, mutation campaigns, OIDC SSO e contrato do sandbox remoto), schema sync, dashboard, benchmark, ranking de capabilities, HTTP local e E2E do CLI. Integrações validadas. CI de tracker, locale, templates, conhecimento, OTLP e A2A passou em Node.js 22/24 e audit/licenças/SBOM/proveniência (runs `43733719847`, `43734235205`, `43734785438`, `43735432022`, `43735960930`, `43736222422`).
 - Manifests/Skills/marketplaces locais: PASS (5 manifests de host, 2 marketplaces, 6 Skills compartilhadas sincronizadas; Antigravity adiciona uma Skill específica ao plugin).
-- Claude plugin validator: `claude plugin validate --strict` PASS; o owner confirmou direitos de distribuição dos assets de marca no projeto oficial. O smoke conversacional autenticado continua pendente; o marketplace Claude também precisa declarar corretamente a licença Apache do código e os termos separados da marca.
+- Claude plugin validator: `claude plugin validate --strict` PASS; o owner confirmou direitos de distribuição dos assets de marca no projeto oficial. O smoke conversacional autenticado passou em modo headless em 2026-11-18; o marketplace Claude também precisa declarar corretamente a licença Apache do código e os termos separados da marca.
 - Gemini extension validator: PASS.
 - `npm pack` inclui módulos runtime e os quatro adapters; tarball RC1 instalado em workspace temporário; `ases --version` e `ases welcome --color`: PASS. A primeira instalação revelou módulos ausentes e foi corrigida antes do segundo empacotamento.
-- Backlog AFR-001..140: 140 requisitos IMPLEMENTED e ligados a código/testes/evidência; AFR-031 fechado em 2026-11-18 com smoke Claude autenticado (`evidence/M5-2026-11-18-claude-smoke.md`). Publicação npm autorizada, mas depende de login na registry e acesso ao escopo. CI do commit `1058d9c` passou integralmente em [43833216019](https://github.com/eureka42-ai/ases-framework/actions/runs/43833216019). A quantidade de rodadas não pode ser inferida da contagem porque critérios, dependências e aprovações variam.
+- Backlog AFR-001..140: 140 requisitos IMPLEMENTED e ligados a código/testes/evidência; AFR-031 fechado em 2026-11-18 com smoke Claude autenticado (`evidence/M5-2026-11-18-claude-smoke.md`). Publicado no npm como `@eureka42/ases-cli@1.0.0` em 2026-11-28. CI do commit `1058d9c` passou integralmente em [43833216019](https://github.com/eureka42-ai/ases-framework/actions/runs/43833216019). A quantidade de rodadas não pode ser inferida da contagem porque critérios, dependências e aprovações variam.
 - Fontes recebidas em `FONTES_ASES_PARA_DESKTOP_FRAMEWORK/`; SHA-256 dos seis arquivos listados validado.
 - Matriz Eureka42 segregada; REQ-301..500 mantidos como referência específica de domínio.
 - Importador de produto validado com a matriz Eureka42 local: 200 itens REQ-301..500, SHA-256 `12ce223cc7a3fbe54051d027ec4785fe79bd4b1febf5f91d01051cf0b66a1dd1`; arquivo permanece em workspace temporário.
@@ -164,7 +166,7 @@ Atualizado em: 2026-11-18
 - O owner confirmou distribuição dos materiais da marca e do pacote de fontes no projeto oficial. Ainda falta confirmar a autoridade para licenciar contribuições de código sob Apache-2.0.
 - Claude Code passou smoke autenticado em 2026-11-18 (`evidence/M5-2026-11-18-claude-smoke.md`). Antigravity foi instalado no perfil local e passou smoke conversacional em workspace temporário; ver `evidence/M5-2026-11-16-antigravity.md`. Codex passou auto-descoberta da Skill em workspace temporária; a instalação per-user do plugin nativo Kimi ainda não foi verificada.
 - O pacote de fontes foi incluído no repositório com hashes preservados; ASES-300 continua sem homologação editorial e ASES-500 permanece rotulado como reconstrução, sem original independente.
-- Pacote npm `@eureka42/ases-cli@0.1.0-rc.1` revalidado com `npm pack --dry-run --json`: 134 arquivos, 9,3 MB compactados, checksum registrado e metadados/licenças no tarball; `pnpm supply-chain` PASS (152 dependências). `npm whoami` e a tentativa autorizada de publicação retornaram `ENEEDAUTH`. A autorização do owner está satisfeita; falta login npm com acesso ao escopo. Ver `evidence/LAUNCH-2026-11-16-preflight.md`.
+- (Histórico RC) Pacote npm `@eureka42/ases-cli@0.1.0-rc.1` revalidado com `npm pack --dry-run --json`: 134 arquivos, 9,3 MB compactados, checksum registrado e metadados/licenças no tarball; `pnpm supply-chain` PASS (152 dependências). `npm whoami` e a tentativa autorizada de publicação retornaram `ENEEDAUTH`. A autorização do owner está satisfeita; falta login npm com acesso ao escopo. Ver `evidence/LAUNCH-2026-11-16-preflight.md`.
 
 ## Evidências
 

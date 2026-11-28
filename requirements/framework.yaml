@@ -1257,7 +1257,7 @@ requirements:
         description: "Owner autorizou explicitamente finalizar e publicar a release npm em 2026-11-16; o gate de autorização está satisfeito e registrado, sem confundir essa autorização com credenciais da registry."
         verification: "automated-or-reviewed"
     artifacts: ["docs/RELEASE.md", "evidence/LAUNCH-2026-11-16-owner-authorization.md"]
-    tests: ["Owner explicit authorization to complete and publish the npm release recorded 2026-11-16; npm whoami still returns ENEEDAUTH, so publication waits for registry authentication"]
+    tests: ["Owner explicit authorization to complete and publish the npm release recorded 2026-11-16; @eureka42/ases-cli@1.0.0 published to npm on 2026-11-28 (evidence/LAUNCH-2026-11-28-v1-owner-approvals.md)"]
   - id: AFR-105
     priority: P1
     milestone: "M13"
