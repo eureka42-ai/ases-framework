@@ -1,10 +1,36 @@
-# EUREKA42 Framework
+<p align="center">
+  <img src="docs/assets/brand/eureka42-logo.svg" alt="Eureka42" width="420">
+</p>
+
+<h1 align="center">EUREKA42 Framework</h1>
+
+<p align="center">
+  <a href="https://www.npmjs.com/package/@eureka42/framework"><img alt="npm" src="https://img.shields.io/npm/v/@eureka42/framework?label=npm&color=00A982&logo=npm"></a>
+  <a href="https://www.npmjs.com/package/@eureka42/framework"><img alt="downloads" src="https://img.shields.io/npm/dm/@eureka42/framework?color=00A982&label=downloads"></a>
+  <a href="https://github.com/eureka42-ai/ases-framework/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/eureka42-ai/ases-framework/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
+  <a href="https://github.com/eureka42-ai/ases-framework/releases/tag/v1.0.0"><img alt="release" src="https://img.shields.io/github/v/release/eureka42-ai/ases-framework?color=00A982"></a>
+  <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white">
+</p>
+
+<p align="center">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
+  <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-ESM-F7DF1E?logo=javascript&logoColor=black">
+  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white">
+  <img alt="CSS" src="https://img.shields.io/badge/CSS-3-1572B6?logo=css3&logoColor=white">
+  <img alt="MCP" src="https://img.shields.io/badge/MCP-server-000000">
+  <img alt="Zod" src="https://img.shields.io/badge/Zod-4-3E67B1?logo=zod&logoColor=white">
+  <img alt="Express" src="https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white">
+  <img alt="pnpm" src="https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white">
+</p>
+
 
 **From specification to verified software.** The EUREKA42 Framework is a local-first, vendor-neutral toolkit for agent-assisted software engineering. It connects requirements, decisions, implementation tasks, test results, and verifiable evidence through a CLI, read-only MCP server, and project-level host integrations.
 
 Day to day, you use the framework through **ASES-CLI by EUREKA42**: the command-line tool, run as `ases`, which includes the `ases ui` visual interface.
 
-> **Stable release:** `1.0.0`, published on npm as `@eureka42/ases-cli`. Host integrations are smoke-tested with documented limits. ASES-300 is approved by its author for 1.0.0 (editorial fixes deferred to 1.0.x); ASES-500 remains a provisional reconstruction. See [project status](STATUS.md), [roadmap](docs/ROADMAP.md), and [release gates](docs/RELEASE.md).
+> **Stable release:** `1.0.0`, published on npm as [`@eureka42/framework`](https://www.npmjs.com/package/@eureka42/framework). Host integrations are smoke-tested with documented limits. ASES-300 is approved by its author for 1.0.0 (editorial fixes deferred to 1.0.x); ASES-500 remains a provisional reconstruction. See [project status](STATUS.md), [roadmap](docs/ROADMAP.md), and [release gates](docs/RELEASE.md).
 
 ## Requirements
 
@@ -20,17 +46,37 @@ The declared Node.js floor is exercised by the CI matrix, but the new workflow r
 
 ## Install
 
-[![npm](https://img.shields.io/npm/v/@eureka42/ases-cli?label=npm&color=00A982)](https://www.npmjs.com/package/@eureka42/ases-cli)
-
 Requires Node.js 22 or newer.
 
 ```bash
-npm install --global @eureka42/ases-cli
+npm install --global @eureka42/framework
 ases --version
 ases welcome --color
 ```
 
-Without installing: `npx @eureka42/ases-cli welcome --color`.
+Without installing: `npx @eureka42/framework welcome --color`. The `@eureka42/framework` package installs the runtime published as [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli); both give the same `ases` command.
+
+## Languages and technologies
+
+| Language | Share of code | Where |
+|---|---:|---|
+| TypeScript (strict) | 92.8% | CLI, MCP server, agents/RAG/workflow engine, `ases ui` |
+| JavaScript (ESM) | 4.4% | build, validation, smoke and supply-chain scripts |
+| CSS | 2.7% | `ases ui` visual interface (light/dark themes) |
+| HTML, Dockerfile | <0.1% | UI page and container example |
+
+| Layer | Technology |
+|---|---|
+| Runtime | Node.js ≥ 22 (CI on Node 22 and 24), ES modules |
+| Visual interface | React 19 + Vite 7, served locally on `127.0.0.1` |
+| Agent protocol | Model Context Protocol — official SDK 2.x (stdio and Streamable HTTP with OAuth) |
+| Validation and config | Zod 4 (generates the config JSON Schema) |
+| HTTP | Express 5 (optional MCP HTTP only) |
+| Tests | `node:test` (270 tests), CLI and UI smoke |
+| Monorepo | pnpm 10 workspaces + TypeScript project references |
+| CI and supply chain | GitHub Actions, SPDX SBOM, license checks, provenance attestations |
+
+**Integrated hosts:** Claude Code · Codex · Kimi Code CLI · Google Antigravity CLI · Gemini CLI (legacy) · VS Code
 
 ## Install from source (development)
 

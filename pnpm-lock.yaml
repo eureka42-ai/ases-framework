@@ -40,6 +40,12 @@ importers:
         specifier: ^5.0.6
         version: 5.0.6
 
+  packages/framework:
+    dependencies:
+      '@eureka42/ases-cli':
+        specifier: 1.0.0
+        version: 1.0.0
+
   packages/ui:
     dependencies:
       react:
@@ -305,6 +311,11 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@eureka42/ases-cli@1.0.0':
+    resolution: {integrity: sha512-eDW3MQqCWgBBj2F0dpu3Q4KluYq1+uFdwyQJPgwFVChBhh1PX4hjxWytLLmYIRHnR1e0XTAzmPt8Eb3G4emovw==}
+    engines: {node: '>=22'}
+    hasBin: true
 
   '@hono/node-server@2.1.8':
     resolution: {integrity: sha512-jdf7FHh6A1lzjpHHQUgxsg2GeER2vMetnAOfeActzcoli6jamlK+NAwL6Dsr5Fl3BS3tYUQzCdtZjU8Qxv7bEA==}
@@ -1176,6 +1187,17 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
+
+  '@eureka42/ases-cli@1.0.0':
+    dependencies:
+      '@modelcontextprotocol/express': 2.0.2(@modelcontextprotocol/server@2.4.0)(express@5.3.0)
+      '@modelcontextprotocol/node': 2.1.2(@modelcontextprotocol/server@2.4.0)
+      '@modelcontextprotocol/server': 2.4.0
+      express: 5.3.0
+      typescript: 5.9.3
+      zod: 4.6.7
+    transitivePeerDependencies:
+      - supports-color
 
   '@hono/node-server@2.1.8(hono@4.13.18)':
     dependencies:

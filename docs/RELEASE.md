@@ -1,9 +1,9 @@
 # Release checklist — EUREKA42 ASES
 
-Current release: `1.0.0` (`latest` dist-tag), published on npm as [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli).
+Current release: `1.0.0` (`latest` dist-tag), published on npm as [`@eureka42/framework`](https://www.npmjs.com/package/@eureka42/framework) (canonical install name) and [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli) (runtime; `@eureka42/framework` depends on it at the exact same version).
 
 ```sh
-npm install --global @eureka42/ases-cli
+npm install --global @eureka42/framework
 ases --version
 ```
 
@@ -37,5 +37,7 @@ corepack pnpm install --frozen-lockfile
 corepack pnpm test
 npm publish --dry-run ./packages/cli
 npm publish ./packages/cli
+# bump packages/framework (version + exact @eureka42/ases-cli dependency), then:
+npm publish ./packages/framework
 git tag vX.Y.Z && git push origin vX.Y.Z
 ```

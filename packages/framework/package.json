@@ -1,0 +1,33 @@
+{
+  "name": "@eureka42/framework",
+  "version": "1.0.0",
+  "description": "EUREKA42 Framework — specification-to-verified-software toolkit (installs the `ases` command)",
+  "license": "Apache-2.0",
+  "author": "Eureka42 AI",
+  "homepage": "https://github.com/eureka42-ai/ases-framework#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eureka42-ai/ases-framework.git",
+    "directory": "packages/framework"
+  },
+  "bugs": {
+    "url": "https://github.com/eureka42-ai/ases-framework/issues"
+  },
+  "keywords": ["eureka42", "ases", "framework", "cli", "agents", "mcp", "requirements"],
+  "engines": {
+    "node": ">=22"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "latest"
+  },
+  "type": "module",
+  "bin": {
+    "ases": "bin.js"
+  },
+  "main": "index.js",
+  "files": ["bin.js", "index.js", "README.md", "LICENSE", "LICENSES.md", "NOTICE", "THIRD_PARTY_NOTICES.md", "TRADEMARKS.md"],
+  "dependencies": {
+    "@eureka42/ases-cli": "1.0.0"
+  }
+}

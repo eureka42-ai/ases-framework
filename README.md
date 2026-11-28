@@ -10,26 +10,68 @@
 </p>
 
 <p align="center">
-  <code>STATUS: estável</code> ·
-  <code>VERSÃO: 1.0.0</code> ·
-  <code>PUBLICAÇÃO: npm @eureka42/ases-cli</code> ·
-  <code>CÓDIGO: Apache-2.0</code> ·
-  <code>MÉTODO E MARCA: distribuição autorizada pelo owner; conteúdos preservam seus estados de validação</code>
+  <a href="https://www.npmjs.com/package/@eureka42/framework"><img alt="npm" src="https://img.shields.io/npm/v/@eureka42/framework?label=npm&color=00A982&logo=npm"></a>
+  <a href="https://www.npmjs.com/package/@eureka42/framework"><img alt="downloads" src="https://img.shields.io/npm/dm/@eureka42/framework?color=00A982&label=downloads"></a>
+  <a href="https://github.com/eureka42-ai/ases-framework/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/eureka42-ai/ases-framework/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="Licença Apache-2.0" src="https://img.shields.io/badge/licen%C3%A7a-Apache--2.0-blue"></a>
+  <a href="https://github.com/eureka42-ai/ases-framework/releases/tag/v1.0.0"><img alt="release" src="https://img.shields.io/github/v/release/eureka42-ai/ases-framework?color=00A982"></a>
+  <img alt="Node.js 22+" src="https://img.shields.io/badge/node-%E2%89%A522-339933?logo=node.js&logoColor=white">
+</p>
+
+<p align="center">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white">
+  <img alt="JavaScript" src="https://img.shields.io/badge/JavaScript-ESM-F7DF1E?logo=javascript&logoColor=black">
+  <img alt="React" src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black">
+  <img alt="Vite" src="https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white">
+  <img alt="CSS" src="https://img.shields.io/badge/CSS-3-1572B6?logo=css3&logoColor=white">
+  <img alt="MCP" src="https://img.shields.io/badge/MCP-server-000000">
+  <img alt="Zod" src="https://img.shields.io/badge/Zod-4-3E67B1?logo=zod&logoColor=white">
+  <img alt="Express" src="https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white">
+  <img alt="pnpm" src="https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm&logoColor=white">
 </p>
 
 ## Instalação
 
-[![npm](https://img.shields.io/npm/v/@eureka42/ases-cli?label=npm&color=00A982)](https://www.npmjs.com/package/@eureka42/ases-cli)
-
 Requer Node.js 22 ou superior.
 
 ```bash
-npm install --global @eureka42/ases-cli
+npm install --global @eureka42/framework
 ases --version
 ases welcome --color
 ```
 
-Sem instalar: `npx @eureka42/ases-cli welcome --color`.
+Sem instalar: `npx @eureka42/framework welcome --color`.
+
+O pacote `@eureka42/framework` instala o runtime publicado como [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli); os dois nomes entregam o mesmo comando `ases`.
+
+## Linguagens e tecnologias
+
+| Linguagem | Participação no código | Onde |
+|---|---:|---|
+| TypeScript (strict) | 92,8% | CLI, servidor MCP, motor de agentes/RAG/workflows, interface `ases ui` |
+| JavaScript (ESM) | 4,4% | scripts de build, validação, smoke e supply chain |
+| CSS | 2,7% | interface visual `ases ui` (temas claro/escuro) |
+| HTML, Dockerfile | <0,1% | página da UI e exemplo de container |
+
+| Camada | Tecnologia |
+|---|---|
+| Runtime | Node.js ≥ 22 (CI em Node 22 e 24), módulos ES |
+| Interface visual | React 19 + Vite 7, servida localmente em `127.0.0.1` |
+| Protocolo de agentes | Model Context Protocol — SDK oficial 2.x (stdio e Streamable HTTP com OAuth) |
+| Validação e config | Zod 4 (gera o JSON Schema da configuração) |
+| HTTP | Express 5 (apenas MCP HTTP opcional) |
+| Testes | `node:test` (270 testes), smoke de CLI e UI |
+| Monorepo | pnpm 10 workspaces + TypeScript project references |
+| CI e supply chain | GitHub Actions, SBOM SPDX, verificação de licenças, provenance/atestações |
+
+**Hosts integrados:** Claude Code · Codex · Kimi Code CLI · Google Antigravity CLI · Gemini CLI (legado) · VS Code
+
+## Sumário
+
+- [Visão geral](#visão-geral) · [Estado atual](#estado-atual) · [Primeiro uso](#primeiro-uso) · [Comandos](#comandos-implementados)
+- [Entrevista de projeto](#entrevista-inteligente-de-projeto) · [Plugins e Skills](#plugins-e-skills-para-clis-de-agentes) · [Arquitetura](#arquitetura-pretendida) · [Estrutura](#estrutura-do-repositório)
+- [Segurança](#segurança-e-autonomia-controlada) · [Testes](#testes-e-evidências) · [Roadmap](#roadmap-resumido) · [Hosts](#compatibilidade-com-hosts)
+- [Instalação pelo código-fonte](#instalação-a-partir-do-código-fonte-desenvolvimento) · [Troubleshooting](#troubleshooting) · [Contribuição](#contribuição) · [Autores](#-autores) · [Licença](#governança-licença-e-publicação)
 
 > [!NOTE]
 > Versão estável `1.0.0`. O catálogo ASES-300 foi aprovado pelo autor (ajustes editoriais previstos para 1.0.x); o ASES-500 é uma reconstrução provisória e não vai no pacote npm. Os limites testados de cada host estão em [`integrations/README.md`](integrations/README.md).
@@ -104,7 +146,7 @@ O manifesto aceita Node.js `>=22`, mas isso ainda é uma proposta técnica. Some
 
 ## Instalação a partir do código-fonte (desenvolvimento)
 
-Para usar, prefira o pacote npm (veja [Instalação](#instalação)). Para contribuir ou testar mudanças, clone o repositório:
+Para usar, prefira o pacote npm `@eureka42/framework` (veja [Instalação](#instalação)). Para contribuir ou testar mudanças, clone o repositório:
 
 ```bash
 git clone https://github.com/eureka42-ai/ases-framework.git
@@ -128,7 +170,7 @@ ases --version
 ```
 
 > [!CAUTION]
-> Essa instalação usa o seu checkout local. Para a versão publicada, use `npm install --global @eureka42/ases-cli`.
+> Essa instalação usa o seu checkout local. Para a versão publicada, use `npm install --global @eureka42/framework`.
 
 ### Desenvolvimento com pnpm
 
@@ -692,7 +734,7 @@ Permanecem pendentes de decisão e validação:
 - orçamento de testes live e providers iniciais;
 - eventual serviço remoto e sua operação.
 
-A versão estável `@eureka42/ases-cli@1.0.0` está publicada no npm: <https://www.npmjs.com/package/@eureka42/ases-cli>. Instale com `npm install --global @eureka42/ases-cli`. Veja [`docs/RELEASE.md`](docs/RELEASE.md) e [`evidence/LAUNCH-2026-11-28-v1-owner-approvals.md`](evidence/LAUNCH-2026-11-28-v1-owner-approvals.md). Nenhuma infraestrutura cloud foi criada.
+A versão estável `1.0.0` está publicada no npm como [`@eureka42/framework`](https://www.npmjs.com/package/@eureka42/framework) (runtime em [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli)). Instale com `npm install --global @eureka42/framework`. Veja [`docs/RELEASE.md`](docs/RELEASE.md) e [`evidence/LAUNCH-2026-11-28-v1-owner-approvals.md`](evidence/LAUNCH-2026-11-28-v1-owner-approvals.md). Nenhuma infraestrutura cloud foi criada.
 
 ---
 
