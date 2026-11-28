@@ -2,7 +2,7 @@
   <img src="docs/assets/brand/eureka42-logo.svg" alt="Eureka42" width="520">
 </p>
 
-<h1 align="center">EUREKA42 ASES Framework</h1>
+<h1 align="center">EUREKA42 Framework</h1>
 
 <p align="center">
   <strong>From specification to verified software.</strong><br>
@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <code>STATUS: release candidate em preparação</code> ·
-  <code>VERSÃO: 0.1.0-rc.1 (candidata)</code> ·
-  <code>PUBLICAÇÃO: não publicada</code> ·
+  <code>STATUS: estável</code> ·
+  <code>VERSÃO: 1.0.0</code> ·
+  <code>PUBLICAÇÃO: npm @eureka42/ases-cli</code> ·
   <code>CÓDIGO: Apache-2.0</code> ·
   <code>MÉTODO E MARCA: distribuição autorizada pelo owner; conteúdos preservam seus estados de validação</code>
 </p>
@@ -24,7 +24,9 @@ Leia também o [guia em inglês](README.en.md).
 
 ## Visão geral
 
-O EUREKA42 ASES Framework é uma plataforma local-first e vendor-neutral para engenharia de software orientada a agentes. A proposta é transformar especificações, decisões e requisitos em implementação rastreável, testes executados e evidências verificáveis — sem depender da memória privada de um único modelo ou de um único fornecedor.
+O EUREKA42 Framework é uma plataforma local-first e vendor-neutral para engenharia de software orientada a agentes. A proposta é transformar especificações, decisões e requisitos em implementação rastreável, testes executados e evidências verificáveis — sem depender da memória privada de um único modelo ou de um único fornecedor.
+
+No dia a dia, você usa o framework pela **ASES-CLI by EUREKA42**: a ferramenta de linha de comando, chamada pelo comando `ases`, que inclui a interface visual `ases ui`.
 
 O framework está sendo construído para operar em diferentes níveis:
 
@@ -59,17 +61,17 @@ O primeiro vertical slice de M0/M1 está implementado e verificado localmente:
 | `ases config validate` | Implementado | Valida config pela mesma definição Zod que gera o JSON Schema |
 | `ases config schema [--check path]` | Implementado | Gera o JSON Schema no stdout ou verifica o artefato sem escrever |
 | `ases config explain` | Implementado | Informa valor e arquivo de origem |
-| Backlog AFR-001..140 | Em andamento | 139 implementados; 1 pendente (smoke Claude). A publicação npm aguarda autenticação da conta. Ver [`docs/ROADMAP.md`](docs/ROADMAP.md) |
-| Catálogo ASES-300 | Engine local implementada; homologação pendente | 300 itens importados com hash; conversão ainda requer revisão integral |
-| ASES-500 separado | Validação necessária | Documento-mestre permanece proposta |
-| MCP e integrações de hosts | Implementação local | Codex, Kimi e Antigravity passaram smoke real; Claude aguarda sessão autenticada; veja [`integrations/README.md`](integrations/README.md) |
+| Backlog AFR-001..140 | Implementado | 140 implementados (smoke Claude autenticado em 18/11). Publicado no npm como `@eureka42/ases-cli@1.0.0`. Ver [`docs/ROADMAP.md`](docs/ROADMAP.md) |
+| Catálogo ASES-300 | Aprovado pelo autor para 1.0.0 | 300 itens importados com hash; ajustes editoriais da fonte previstos para 1.0.x |
+| ASES-500 separado | Provisório | Reconstrução identificada como provisória; fora do pacote npm |
+| MCP e integrações de hosts | Implementação local | Codex (Skill e MCP), Kimi, Antigravity e Claude (headless) passaram smoke real; veja [`integrations/README.md`](integrations/README.md) |
 | Providers | SPI e mock local implementados | Sem provider remoto, credenciais ou inferência conectada |
 | Agents, RAG offline e ContextBundle | Implementados localmente | Workflows com gate independente; RAG com citações/ACL/refresh; memória local consentida; bundle com redaction/hash e import ZIP seguro. [Guia RAG](docs/rag/offline-index.md) · [Guia de memória](docs/context/memory-and-bundles.md) · [Guia de import](docs/context/bundle-import.md) |
 
 Interface visual local: `ases ui [workspace]` abre no navegador a definição completa do projeto (escopo, stack, harness, integrações, requisitos, arquitetura e workflows), com validação ao vivo e geração em três níveis. Veja [docs/cli/ui.md](docs/cli/ui.md).
 
 O estado operacional detalhado está em [`STATUS.md`](STATUS.md) e as evidências executadas ficam em [`evidence/`](evidence/).
-O plano e os gates da candidata npm estão em [`docs/RELEASE.md`](docs/RELEASE.md).
+O checklist e os gates do release estão em [`docs/RELEASE.md`](docs/RELEASE.md).
 O limite atual de persistência e a política para futuras migrações estão em [dados e migrações](docs/architecture/data-migrations.md).
 Os gates de auditoria de dependências, licenças, SBOM e provenance estão em [supply chain](docs/security/supply-chain.md).
 
@@ -386,7 +388,7 @@ Os adapters experimentais ficam em [`integrations/`](integrations/):
 | Google Antigravity CLI (`agy`) | plugin nativo com `plugin.json`, logo e Skill `/ases-project-start` | fallback local imprime o logo RGB verde sem exigir pacote npm |
 | Gemini CLI (legado) | extension, Skill, command e tema | tema `eureka42-teal`; mantido para instalações anteriores |
 
-O startup verde passou em sessões Codex, Kimi e Antigravity; auto-descoberta Codex e integração MCP ainda precisam de confirmação. Claude passou validação e instalação isolada, mas aguarda smoke conversacional; consulte [`integrations/README.md`](integrations/README.md) e os guias específicos antes de instalar.
+O startup verde e a auto-descoberta da Skill passaram em sessão Codex isolada; Kimi e Antigravity também passaram smoke com logo verde. A conexão MCP do Codex ainda não foi confirmada. Claude passou validação e instalação isolada, mas aguarda smoke conversacional autenticado; consulte [`integrations/README.md`](integrations/README.md) e os guias específicos antes de instalar.
 
 O plugin Claude Code também possui marketplace no repositório: `claude plugin marketplace add eureka42-ai/ases-framework` e `claude plugin install eureka42-ases@eureka42-ases-plugins`. O manifesto e a instalação local foram validados; a invocação da Skill em conversa aguarda login. Publicação oficial requer revisão dos direitos dos assets de marca.
 
@@ -477,7 +479,7 @@ O projeto mantém espaços de identificação distintos:
 | Prefixo | Significado |
 |---|---|
 | `REQ-*` | Requisitos normativos ASES-300 ou de um projeto usuário |
-| `AFR-*` | Requisitos do produto EUREKA42 ASES Framework |
+| `AFR-*` | Requisitos do produto EUREKA42 Framework |
 | `PROC-*` | Regras processuais do motor ASES-500 |
 | `DEC-*` | Decisões do projeto |
 | `ADR-*` | Registros arquiteturais |
@@ -533,14 +535,14 @@ Resultados reais e limitações ficam em [`evidence/`](evidence/). Uma funcional
 | M1 | CLI local, init, doctor, config e pacote | Vertical slice verificado localmente; publicação e suporte multi-host pendentes |
 | M2 | Catálogo ASES-300 e requirements engine | Engine local implementada; revisão estrutural e visual amostral concluídas, homologação integral pendente |
 | M3 | Entrevista ASES-500 e geração de spec | Fluxo inicial implementado; AFR-001..020 concluídos localmente |
-| M4–M5 | MCP e adapters de hosts | MCP stdio, plano e lifecycle local implementados; smoke Codex/Kimi/Antigravity passou; Claude e auto-descoberta Codex seguem pendentes |
+| M4–M5 | MCP e adapters de hosts | MCP stdio, plano e lifecycle local implementados; smoke Codex/Kimi/Antigravity passou; Claude segue pendente |
 | M6–M8 | Providers, agents, skills e workflows | Implementados localmente; prova de sessão real ainda falta para Claude |
 | M9 | RAG | Implementado localmente: busca offline, citação, ACL, filtros e invalidação |
 | M10 | Memória e ContextBundle | Implementado localmente; import seguro exige preview e rejeita conflitos |
 | M11 | Evidências, segurança e evals | Implementado localmente, incluindo MCP HTTP com OAuth introspection |
 | M12 | SDK e lifecycle seguro de plugins | Implementado localmente |
-| M13 | E2E, CI e documentação bilingue | CI Node 22/24 e supply-chain passam; publicação aguarda licença de contribuições, acesso ao registry e autorização explícita |
-| M14 | Release candidate e gate de v1 | Bloqueado pela aprovação humana e homologação de fontes/ativos |
+| M13 | E2E, CI e documentação bilingue | CI Node 22/24, testes e supply-chain passam; autor único, sem contribuições externas a liberar |
+| M14 | Release candidate e gate de v1 | `1.0.0` publicada no npm; ASES-300 aprovado pelo autor (ajustes editoriais em 1.0.x), ASES-500 provisório |
 
 Consulte [`docs/ROADMAP.md`](docs/ROADMAP.md) e [`STATUS.md`](STATUS.md) para o próximo incremento seguro.
 
@@ -550,7 +552,7 @@ No modo `host`, o CLI hospedeiro controla a escolha e a configuração do modelo
 
 | Host | Estado atual |
 |---|---|
-| OpenAI Codex | `STARTUP_SMOKE_PASS`; auto-descoberta da Skill pendente |
+| OpenAI Codex | `SKILL_SMOKE_PASS`; auto-descoberta do `.agents/skills` e logo RGB verde confirmadas em workspace isolada |
 | Claude Code | `NOT_TESTED`; autenticação ausente |
 | Kimi Code CLI | `SKILL_SMOKE_PASS`; instalação per-user do plugin nativo não executada |
 | Antigravity CLI | `SMOKE_PASS`; plugin strict e smoke conversacional em workspace temporário passaram |
@@ -676,7 +678,7 @@ Permanecem pendentes de decisão e validação:
 - orçamento de testes live e providers iniciais;
 - eventual serviço remoto e sua operação.
 
-O candidato npm `@eureka42/ases-cli@0.1.0-rc.1` está preparado, mas não foi publicado. A publicação permanece bloqueada até os gates acima passarem. Nenhuma infraestrutura cloud foi criada.
+A versão estável `@eureka42/ases-cli@1.0.0` está publicada no npm: <https://www.npmjs.com/package/@eureka42/ases-cli>. Instale com `npm install --global @eureka42/ases-cli`. Veja [`docs/RELEASE.md`](docs/RELEASE.md) e [`evidence/LAUNCH-2026-11-28-v1-owner-approvals.md`](evidence/LAUNCH-2026-11-28-v1-owner-approvals.md). Nenhuma infraestrutura cloud foi criada.
 
 ---
 

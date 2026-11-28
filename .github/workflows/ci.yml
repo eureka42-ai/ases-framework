@@ -79,12 +79,12 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/attest@v4
         with:
-          subject-path: ${{ runner.temp }}/eureka42-ases-cli-0.1.0-rc.1.tgz
+          subject-path: ${{ runner.temp }}/eureka42-ases-cli-1.0.0.tgz
       - name: Attest SBOM for package
         if: github.event_name != 'pull_request'
         uses: actions/attest@v4
         with:
-          subject-path: ${{ runner.temp }}/eureka42-ases-cli-0.1.0-rc.1.tgz
+          subject-path: ${{ runner.temp }}/eureka42-ases-cli-1.0.0.tgz
           sbom-path: ${{ runner.temp }}/eureka42-ases-framework.spdx.json
       - name: Upload SBOM and package
         uses: actions/upload-artifact@v7
@@ -92,5 +92,5 @@ jobs:
           name: ases-cli-sbom-and-package
           path: |
             ${{ runner.temp }}/eureka42-ases-framework.spdx.json
-            ${{ runner.temp }}/eureka42-ases-cli-0.1.0-rc.1.tgz
+            ${{ runner.temp }}/eureka42-ases-cli-1.0.0.tgz
           if-no-files-found: error
