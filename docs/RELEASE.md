@@ -1,10 +1,10 @@
 # Release checklist — EUREKA42 ASES
 
-Current release: `1.0.0` (`latest` dist-tag), published on npm as [`@eureka42/framework`](https://www.npmjs.com/package/@eureka42/framework) (canonical install name) and [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli) (runtime; `@eureka42/framework` depends on it at the exact same version).
+Current release: `1.0.0` (`latest` dist-tag), published on npm as [`@eureka42/framework`](https://www.npmjs.com/package/@eureka42/framework) (canonical install name, command `eureka42-framework`, `1.0.1`) and [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli) (runtime; `@eureka42/framework` depends on it at the exact same version).
 
 ```sh
 npm install --global @eureka42/framework
-ases --version
+eureka42-framework --version
 ```
 
 ## What shipped

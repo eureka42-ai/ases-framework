@@ -36,13 +36,13 @@ Requer Node.js 22 ou superior.
 
 ```bash
 npm install --global @eureka42/framework
-ases --version
-ases welcome --color
+eureka42-framework --version
+eureka42-framework welcome --color
 ```
 
 Sem instalar: `npx @eureka42/framework welcome --color`.
 
-O pacote `@eureka42/framework` instala o runtime publicado como [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli); os dois nomes entregam o mesmo comando `ases`.
+O comando é `eureka42-framework`: todos os subcomandos documentados abaixo como `ases <comando>` funcionam como `eureka42-framework <comando>` (ex.: `eureka42-framework init`, `eureka42-framework ui`). O runtime é publicado como [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli); instalá-lo diretamente fornece o comando curto `ases`, usado pelas Skills dos hosts para exibir o logo (sem ele, elas usam o fallback embutido).
 
 ## Linguagens e tecnologias
 

@@ -50,11 +50,11 @@ Requires Node.js 22 or newer.
 
 ```bash
 npm install --global @eureka42/framework
-ases --version
-ases welcome --color
+eureka42-framework --version
+eureka42-framework welcome --color
 ```
 
-Without installing: `npx @eureka42/framework welcome --color`. The `@eureka42/framework` package installs the runtime published as [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli); both give the same `ases` command.
+Without installing: `npx @eureka42/framework welcome --color`. The `@eureka42/framework` package installs the runtime published as [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli); the command is `eureka42-framework`, and every subcommand documented as `ases <command>` works as `eureka42-framework <command>`. Installing `@eureka42/ases-cli` directly gives the short `ases` command, which host Skills use for the logo (they fall back to a built-in logo without it).
 
 ## Languages and technologies
 
