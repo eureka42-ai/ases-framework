@@ -79,6 +79,7 @@ for (const relative of skillFiles) {
   if (canonicalSkill === undefined) canonicalSkill = content;
   else if (content !== canonicalSkill) throw new Error(`Skills divergentes; sincronize com .agents/skills/ases-project-start/SKILL.md: ${relative}`);
 }
+if (!canonicalSkill?.includes("\\033[38;2;0;190;130m") || !canonicalSkill.includes("ases welcome --color")) throw new Error("Skill compartilhada precisa conter a cor de marca exata como fallback para CLI ausente");
 const hostEntrypoints = [
   "integrations/claude-code/commands/ases-start.md",
   "integrations/codex/AGENTS.md",
@@ -88,6 +89,7 @@ const hostEntrypoints = [
 for (const relative of hostEntrypoints) {
   if (!(await readFile(resolve(root, relative), "utf8")).includes("ases welcome --color")) throw new Error(`Entry point deve apresentar o logo verde no início: ${relative}`);
 }
+if (!/fallback[^.]*Skill/.test(await readFile(resolve(root, "integrations/codex/AGENTS.md"), "utf8"))) throw new Error("Codex AGENTS.md deve encaminhar para o fallback verde quando CLI não instalado");
 const kimiPlugin = JSON.parse(await readFile(resolve(root, "integrations/kimi-code/kimi.plugin.json"), "utf8"));
 if (!kimiPlugin.systemPrompt?.includes("ases welcome --color")) throw new Error("Kimi sessionStart deve apresentar o logo verde no início");
 if (existsSync(resolve(root, "integrations/claude-code/.claude-plugin/plugin.json"))) {

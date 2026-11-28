@@ -3,14 +3,14 @@
   "reviewStatus": "APPROVED",
   "reviewedAt": "2026-11-16",
   "reviewedBy": "Eureka42 ASES maintainers",
-  "reviewScope": "First-party marketplace metadata and host plugin manifests in this repository; this is not a third-party code audit or guarantee about future releases. The Claude plugin also includes a static, dependency-free welcome script that prints the approved brand banner and does not access the workspace. This update covers the local Antigravity CLI plugin and its static welcome helper; no startup hook runs automatically.",
+  "reviewScope": "First-party marketplace metadata and host plugin manifests in this repository; this is not a third-party code audit or guarantee about future releases. The Claude plugin includes a static, dependency-free welcome script; the shared onboarding Skill also contains a fixed terminal-only ANSI welcome fallback. These render the approved brand banner and do not access the workspace. The Antigravity CLI plugin includes its own static welcome helper. No startup hook runs automatically.",
   "decision": "Publish the first-party listing with the controls and limitations recorded below.",
   "findings": [
     {
       "id": "MR-001",
       "severity": "INFO",
       "status": "DOCUMENTED",
-      "detail": "The first-party plugins distribute onboarding instructions and metadata. They do not bundle a background service, installer script, model provider, or credential collector. Host actions remain subject to user/host approval. The Claude plugin bundles only a dependency-free static welcome script for the same banner; it does not read or write workspace files. The Claude and Antigravity plugins bundle only dependency-free static welcome scripts; they do not read or write workspace files."
+      "detail": "The first-party plugins distribute onboarding instructions and metadata. They do not bundle a background service, installer script, model provider, or credential collector. Host actions remain subject to user/host approval. The Claude plugin bundles a dependency-free static welcome script, and the shared onboarding Skill uses a fixed ANSI terminal fallback when no CLI/plugin-local helper exists; these banner paths do not read or write workspace files. The Antigravity plugin also bundles a dependency-free static welcome script."
     },
     {
       "id": "MR-002",
@@ -52,7 +52,7 @@
     },
     {
       "path": ".agents/skills/ases-project-start/SKILL.md",
-      "sha256": "6f78f6ed067acf6a2ce53f3fd222e0405b50181f7ecc7dc42ff2fed9ffc1ec4a"
+      "sha256": "4b3c1b753a00ef3b3e9a70a9cc07511c73976a68f272ec147bb6c0f5a4354b9c"
     },
     {
       "path": "integrations/claude-code/commands/ases-start.md",
@@ -60,15 +60,15 @@
     },
     {
       "path": "integrations/claude-code/skills/ases-project-start/SKILL.md",
-      "sha256": "6f78f6ed067acf6a2ce53f3fd222e0405b50181f7ecc7dc42ff2fed9ffc1ec4a"
+      "sha256": "4b3c1b753a00ef3b3e9a70a9cc07511c73976a68f272ec147bb6c0f5a4354b9c"
     },
     {
       "path": "integrations/codex/AGENTS.md",
-      "sha256": "4030a4eecad02cae019714eed0a8e39bce1b5bdcccad2eefa19eb3ee969e6740"
+      "sha256": "2e1f392e2e8fcb63b3c961a9404d1cbbdf9f016c1ba8b9239f871b2b5c713f2b"
     },
     {
       "path": "integrations/codex/skills/ases-project-start/SKILL.md",
-      "sha256": "6f78f6ed067acf6a2ce53f3fd222e0405b50181f7ecc7dc42ff2fed9ffc1ec4a"
+      "sha256": "4b3c1b753a00ef3b3e9a70a9cc07511c73976a68f272ec147bb6c0f5a4354b9c"
     },
     {
       "path": "integrations/gemini-cli/GEMINI.md",
@@ -80,11 +80,11 @@
     },
     {
       "path": "integrations/gemini-cli/skills/ases-project-start/SKILL.md",
-      "sha256": "6f78f6ed067acf6a2ce53f3fd222e0405b50181f7ecc7dc42ff2fed9ffc1ec4a"
+      "sha256": "4b3c1b753a00ef3b3e9a70a9cc07511c73976a68f272ec147bb6c0f5a4354b9c"
     },
     {
       "path": "integrations/kimi-code/skills/ases-project-start/SKILL.md",
-      "sha256": "6f78f6ed067acf6a2ce53f3fd222e0405b50181f7ecc7dc42ff2fed9ffc1ec4a"
+      "sha256": "4b3c1b753a00ef3b3e9a70a9cc07511c73976a68f272ec147bb6c0f5a4354b9c"
     },
     {
       "path": "integrations/claude-code/scripts/welcome.mjs",

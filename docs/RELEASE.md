@@ -20,7 +20,7 @@ The exact candidate tarball, checksums, local preflight, registry response, and 
 
 Remaining validation is recorded without treating it as a registry credential:
 
-1. Claude Code needs an authenticated interactive smoke for `/eureka42-ases:ases-start` (AFR-031). Its plugin passes strict structural validation and includes a local green-logo fallback.
+1. Claude Code authenticated smoke for `/eureka42-ases:ases-start` (AFR-031) passed on 2026-11-18 in a headless session; the interactive TUI was not exercised. See `evidence/M5-2026-11-18-claude-smoke.md`.
 2. Codex Skill auto-discovery and MCP connectivity remain unconfirmed. Codex startup passed in an authenticated ephemeral session.
 3. ASES-300 editorial findings are recorded in `evidence/SOURCES-2026-11-14-review-1.md`. ASES-500 is included only as a reconstruction for validation; the independent original is absent and the file is not represented as homologated.
 4. After npm authentication is available, verify scope write access, inspect the exact tarball, run the authenticated publish dry-run, and publish the authorized release with the `next` tag.

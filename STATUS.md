@@ -1,18 +1,18 @@
 # STATUS
 
-Atualizado em: 2026-11-16
+Atualizado em: 2026-11-18
 
 ## Estado
 
 - M0: IMPLEMENTED / PARTIALLY_VERIFIED
 - M1 vertical slice: IMPLEMENTED / VERIFIED_LOCALLY
-- M5: IN_PROGRESS (9/10 AFRs formalmente implementados; smoke Codex, Kimi e Antigravity passaram; falta smoke conversacional Claude e confirmação de auto-descoberta Codex; lifecycle local possui apply/update/uninstall explícitos)
+- M5: IMPLEMENTED_LOCALLY (10/10 AFRs implementados; smoke Codex, Kimi, Antigravity e Claude passaram com logo RGB verde, incluindo auto-descoberta Codex; Claude em sessão autenticada headless, TUI interativa não exercitada; instalação per-user Kimi não verificada; lifecycle local possui apply/update/uninstall explícitos)
 - M8: IMPLEMENTED_LOCALLY (AFR-061..068; workflow de feature testado com evidência hashada e aprovação independente)
 - M9: IMPLEMENTED_LOCALLY (RAG lexical offline com citações, proveniência, filtros de licença/versão/ACL, refresh/invalidação e permissão cross-project explícita)
 - M10: IMPLEMENTED_LOCALLY (memória local com consentimento/escopo/TTL/origem/inspect/delete, ContextBundle com integridade/redaction e import ZIP seguro com preview e contenção de caminhos)
 - M11: IMPLEMENTED_LOCALLY (AFR-084..100; MCP HTTP OAuth Resource Server e testes de rota local; Authorization Server real ainda não exercitado)
 - M12: IMPLEMENTED_LOCALLY (SDK, contrato, integridade, compatibilidade, aprovação de permissões e remoção segura AFR-091..095)
-- M13: IN_PROGRESS (CI Node 22/24, testes, supply-chain, SLSA e SPDX passaram no run 43794780465; owner autorizou publicação, mas npm auth, teste Claude e homologação editorial ainda impedem DONE)
+- M13: IN_PROGRESS (CI Node 22/24, testes, supply-chain, SBOM e provenance passaram nos runs [43833216019](https://github.com/eureka42-ai/ases-framework/actions/runs/43833216019) e [43833461035](https://github.com/eureka42-ai/ases-framework/actions/runs/43833461035); publicação autorizada, mas npm auth, smoke Claude e homologação editorial ainda impedem DONE)
 - M6: IMPLEMENTED (AFR-041..050 concluídos localmente; probe real é opt-in e ainda não executado contra serviço externo)
 - Repositório Git: branch `main`; plugins Codex/Claude disponíveis no repositório público; AFR-030 implementado nesta rodada
 - Fonte diretora: presente e lida
@@ -23,6 +23,8 @@ Atualizado em: 2026-11-16
 ## Implementação atual
 
 - 2026-11-26: `ases ui` IMPLEMENTED_LOCALLY (branch `feat/ases-ui`) — interface visual local (Passo a passo, Painel, Mapa; temas escuro/claro) servida pela CLI em `127.0.0.1` com chave de sessão; validação ao vivo; Gerar em 3 níveis com plano antes de gravar e recusa em conflito; ASES-300 incluída sem alterações no pacote npm (hash conferido no build). `packages/workflow-editor` substituído pela seção Workflows. Evidências: `evidence/UI-2026-11-26-*.md`. Não declarado VERIFIED/SUPPORTED: só macOS arm64 + Chromium exercitados.
+- 2026-11-18: revisão completa — `pnpm test` PASS (205/205, build strict, schema sync) e `integrations:validate` PASS. AFR-031 fechado: Claude Code 2.1.328 autenticado carregou o plugin via `--plugin-dir`, executou `/eureka42-ases:ases-start`, renderizou logo RGB verde via `welcome.mjs` antes da primeira pergunta e não alterou o workspace. Achado: comando composto com `$CLAUDE_PLUGIN_ROOT` é recusado pelo verificador de permissões; o agente recuperou com caminho absoluto. Ver `evidence/M5-2026-11-18-claude-smoke.md`.
+
 - Monorepo TypeScript strict criado.
 - CLI vertical slice implementado: `help`, `--version`, `init`, `doctor`, `config validate`.
 - `config explain` implementado; `doctor` ampliado para Git, npm e pnpm.
@@ -30,7 +32,7 @@ Atualizado em: 2026-11-16
 - Schema inicial publicado localmente em `schemas/ases.config.schema.json`.
 - README completo e assets oficiais da marca organizados em `docs/assets/brand/`.
 - Identidade Eureka42 verde disponível em `ases welcome`; `ases welcome --color` força a abertura visual para plugins mesmo com stdout capturado e `--no-color` tem precedência explícita.
-- Codex, Claude Code, Kimi e Google Antigravity iniciam com o logo Eureka42 verde; Claude e Antigravity têm scripts de fallback incluídos no plugin, sem exigir pacote npm. Gemini CLI permanece como adapter legado.
+- Codex, Claude Code, Kimi e Google Antigravity iniciam com o logo Eureka42 verde; Codex/Kimi usam fallback ANSI na Skill compartilhada, Claude e Antigravity também têm scripts locais no plugin, sem exigir pacote npm. Gemini CLI permanece como adapter legado.
 - O plugin Claude agora inclui `scripts/welcome.mjs`, fallback local sem dependência do pacote npm, com a mesma saída RGB verde da CLI. Script e plugin passam validação local; AFR-031 segue PENDING até execução autenticada do comando dentro do Claude Code. Ver `evidence/M5-2026-11-16-claude-plugin-fallback.md`.
 - Plugin nativo do Google Antigravity CLI criado em `integrations/antigravity-cli/`, com `plugin.json`, logo oficial, Skill slash-invocable e banner local RGB verde. `agy 1.5.9 plugin validate --strict` e smoke real de `/ases-project-start` passaram em workspace temporário vazio; AFR-034 está IMPLEMENTED. Ver `evidence/M5-2026-11-16-antigravity.md`.
 - Entrevista inicial implementada com tipo de aplicativo, linguagem, hospedagem, banco, escala e dados sensíveis; AFR-016..020 rastreados a código e testes.
@@ -41,7 +43,7 @@ Atualizado em: 2026-11-16
 - Integrações experimentais criadas para Codex, Claude Code, Kimi Code CLI e Antigravity CLI; o adapter Gemini CLI permanece para instalações legadas.
 - AFR-030 implementado: `ases init` grava manifesto local com hashes; `ases uninstall` é read-only por padrão e só remove arquivos ASES inalterados com `--apply`, preservando edições, symlinks e dados do projeto.
 - Plugin portátil nativo do Codex implementado em `integrations/codex/`: manifesto Agent Plugins, onboarding Skill compartilhada, ícones Eureka42 e marketplace de repositório em `.agents/plugins/marketplace.json`.
-- Instalação e inventário do plugin Codex passaram em `CODEX_HOME` isolado; depois, o startup verde foi executado em sessão autenticada read-only. O teste não comprova auto-descoberta da Skill ou configuração MCP no host.
+- Instalação e inventário do plugin Codex passaram em `CODEX_HOME` isolado; startup verde, auto-descoberta do `.agents/skills` e primeira pergunta foram repetidos em sessão autenticada read-only. MCP connectivity segue sem confirmação; ver `evidence/M5-2026-11-16-codex-autodiscovery.md`.
 - `ases host plan` mostra diffs; `ases host apply` e `ases host uninstall` são somente leitura por padrão e só alteram o workspace com `--apply`. Manifestos por host guardam hashes, arquivos modificados são preservados e falhas parciais tentam rollback de arquivos/diretórios recém-criados. Testes exercitam os quatro adapters em workspaces temporários.
 - `ases mcp <workspace>` serve três ferramentas de consulta read-only sobre o workspace fixado via SDK MCP oficial; suporta protocolo moderno e handshake legado, com stdout reservado a JSON-RPC.
 - `ases mcp <workspace> --http` opta por Streamable HTTP via SDK MCP oficial como OAuth Resource Server: introspecção RFC 7662, checagem de active/exp/audience/scopes, metadados RFC 9728/8414 e fail-closed. Listener padrão é loopback; bind remoto exige URL HTTPS atrás de proxy TLS confiável. Testes locais cobrem metadata, 401, 403 e discovery autenticado; Authorization Server real ainda não foi conectado.
@@ -66,10 +68,10 @@ Atualizado em: 2026-11-16
 - Build TypeScript strict: PASS.
 - Testes automatizados: PASS (205/205; inclui backup cifrado, mutation campaigns, OIDC SSO e contrato do sandbox remoto), schema sync, dashboard, benchmark, ranking de capabilities, HTTP local e E2E do CLI. Integrações validadas. CI de tracker, locale, templates, conhecimento, OTLP e A2A passou em Node.js 22/24 e audit/licenças/SBOM/proveniência (runs `43733719847`, `43734235205`, `43734785438`, `43735432022`, `43735960930`, `43736222422`).
 - Manifests/Skills/marketplaces locais: PASS (5 manifests de host, 2 marketplaces, 6 Skills compartilhadas sincronizadas; Antigravity adiciona uma Skill específica ao plugin).
-- Claude plugin validator: `claude plugin validate --strict` PASS; publicação oficial ainda aguarda confirmação de direitos sobre assets de marca.
+- Claude plugin validator: `claude plugin validate --strict` PASS; o owner confirmou direitos de distribuição dos assets de marca no projeto oficial. O smoke conversacional autenticado continua pendente; o marketplace Claude também precisa declarar corretamente a licença Apache do código e os termos separados da marca.
 - Gemini extension validator: PASS.
 - `npm pack` inclui módulos runtime e os quatro adapters; tarball RC1 instalado em workspace temporário; `ases --version` e `ases welcome --color`: PASS. A primeira instalação revelou módulos ausentes e foi corrigida antes do segundo empacotamento.
-- Backlog AFR-001..140: 139 requisitos IMPLEMENTED e ligados a código/testes/evidência; AFR-031 segue PENDING até smoke Claude autenticado. Publicação npm autorizada, mas depende de login na registry e acesso ao escopo. CI do commit `1058d9c` passou integralmente em [43833216019](https://github.com/eureka42-ai/ases-framework/actions/runs/43833216019). A quantidade de rodadas não pode ser inferida da contagem porque critérios, dependências e aprovações variam.
+- Backlog AFR-001..140: 140 requisitos IMPLEMENTED e ligados a código/testes/evidência; AFR-031 fechado em 2026-11-18 com smoke Claude autenticado (`evidence/M5-2026-11-18-claude-smoke.md`). Publicação npm autorizada, mas depende de login na registry e acesso ao escopo. CI do commit `1058d9c` passou integralmente em [43833216019](https://github.com/eureka42-ai/ases-framework/actions/runs/43833216019). A quantidade de rodadas não pode ser inferida da contagem porque critérios, dependências e aprovações variam.
 - Fontes recebidas em `FONTES_ASES_PARA_DESKTOP_FRAMEWORK/`; SHA-256 dos seis arquivos listados validado.
 - Matriz Eureka42 segregada; REQ-301..500 mantidos como referência específica de domínio.
 - Importador de produto validado com a matriz Eureka42 local: 200 itens REQ-301..500, SHA-256 `12ce223cc7a3fbe54051d027ec4785fe79bd4b1febf5f91d01051cf0b66a1dd1`; arquivo permanece em workspace temporário.
@@ -82,7 +84,7 @@ Atualizado em: 2026-11-16
 - Regressões cobrem MCP stdio moderno/legado, isolamento de workspace, rejeição de symlinks e segredo em logs, plano host/diff e prevenção de symlink escape, análise de contradições e riscos, persistência de achados na SPEC, inspeção segura de manifestos e retomada de decisões na entrevista, separação de catálogos, ciclo de decisões, rastreabilidade, bloqueios justificados, integridade, piso Node.js, identidade da entrevista, configuração segura e desinstalação conservadora.
 - Parser ASES-300: classificação e prioridade agora são extraídas separadamente quando aparecem na mesma linha; regressão automatizada PASS.
 - Validadores de integração: PASS (5 manifests de host, 2 marketplaces, 6 Skills compartilhadas e plugin Antigravity).
-- Validação host histórica: Claude schema passou, mas a sessão estava sem login; Gemini extension passou sem provider autenticado; uma tentativa inicial Kimi falhou com `EMFILE`. Depois, Kimi passou smoke via `--skills-dir` (progress 25) e o owner relatou outro smoke com logo verde e primeira pergunta sem workaround em 16/11; auto-descoberta em nova sessão permanece sem confirmação. Codex startup passou em sessão real read-only, mas auto-descoberta Skill/MCP segue pendente.
+- Validação host histórica: Claude schema passou, mas a sessão estava sem login; Gemini extension passou sem provider autenticado; uma tentativa inicial Kimi falhou com `EMFILE`. Depois, Kimi passou smoke via `--skills-dir` (progress 25) e o owner relatou outro smoke com logo verde e primeira pergunta sem workaround em 16/11. Codex startup e auto-descoberta project-local da Skill passaram em sessão nova read-only; MCP Codex segue sem confirmação. Ver `evidence/M5-2026-11-16-codex-autodiscovery.md`.
 - Validação continuada anterior: `git diff --check` PASS; `kimi doctor` PASS para configuração local (não é validação do plugin).
 - CI GitHub Actions observado em execução remota: PASS nos jobs Node.js 22 e 24, instalação congelada e `pnpm test`; AFR-028 atualizado para IMPLEMENTED. Ver `evidence/CI-2026-11-14.md`.
 - CI do editor visual: PASS no run `43740785064` para o commit `d86bb04` (Node.js 22/24, suíte completa e supply chain).
@@ -149,7 +151,7 @@ Atualizado em: 2026-11-16
 
 ## Próximas tarefas READY
 
-1. Fechar AFR-031 executando `/eureka42-ases:ases-start` em sessão autenticada Claude Code.
+1. ~~Fechar AFR-031~~ — feito em 2026-11-18 (`evidence/M5-2026-11-18-claude-smoke.md`); opcional: repetir na TUI interativa.
 2. Para promover Kimi de Skill portátil validada a plugin nativo validado, instalar por decisão do owner via `/plugins` e repetir smoke em sessão; a instalação per-user permanece opcional e não foi executada.
 3. Prosseguir a entrevista com personas, autenticação, integrações, observabilidade e critérios de aceite.
 4. Validar o MCP HTTP com um Authorization Server de teste antes de declarar compatibilidade operacional de ponta a ponta; a implementação local AFR-088 já usa introspecção OAuth e metadados protegidos.
@@ -160,13 +162,14 @@ Atualizado em: 2026-11-16
 - O original independente ASES-500 não foi localizado; a consolidação permanece reconstrução para validação.
 - Evidências são comparadas ao SHA-256 ao consultar o catálogo; a validade semântica do conteúdo e a relação automática com mudanças no código ainda não são avaliadas.
 - O owner confirmou distribuição dos materiais da marca e do pacote de fontes no projeto oficial. Ainda falta confirmar a autoridade para licenciar contribuições de código sob Apache-2.0.
-- Claude Code está sem login neste ambiente. Antigravity foi instalado no perfil local e passou smoke conversacional em workspace temporário; ver `evidence/M5-2026-11-16-antigravity.md`. Codex/Kimi passaram smoke, mas auto-descoberta Codex e instalação per-user do plugin nativo Kimi ainda não foram verificadas.
+- Claude Code passou smoke autenticado em 2026-11-18 (`evidence/M5-2026-11-18-claude-smoke.md`). Antigravity foi instalado no perfil local e passou smoke conversacional em workspace temporário; ver `evidence/M5-2026-11-16-antigravity.md`. Codex passou auto-descoberta da Skill em workspace temporária; a instalação per-user do plugin nativo Kimi ainda não foi verificada.
 - O pacote de fontes foi incluído no repositório com hashes preservados; ASES-300 continua sem homologação editorial e ASES-500 permanece rotulado como reconstrução, sem original independente.
-- Pacote npm `@eureka42/ases-cli@0.1.0-rc.1` revalidado com `npm pack --dry-run --json`: 128 arquivos, 8.2 MB e metadados/licenças no tarball; `pnpm supply-chain` PASS (152 dependências). `npm whoami` retorna `ENEEDAUTH`; publicação ainda exige acesso ao escopo e autorização explícita do owner. Ver `evidence/LAUNCH-2026-11-15-progress-2.md`.
+- Pacote npm `@eureka42/ases-cli@0.1.0-rc.1` revalidado com `npm pack --dry-run --json`: 134 arquivos, 9,3 MB compactados, checksum registrado e metadados/licenças no tarball; `pnpm supply-chain` PASS (152 dependências). `npm whoami` e a tentativa autorizada de publicação retornaram `ENEEDAUTH`. A autorização do owner está satisfeita; falta login npm com acesso ao escopo. Ver `evidence/LAUNCH-2026-11-16-preflight.md`.
 
 ## Evidências
 
 - `evidence/M0-M1-2026-11-13.md`
+- `evidence/M5-2026-11-18-claude-smoke.md`
 - `evidence/M1-2026-11-13-progress-2.md`
 - `evidence/M4-2026-11-14-progress-1.md`
 - `evidence/M4-2026-11-14-progress-2.md`
@@ -224,6 +227,7 @@ Atualizado em: 2026-11-16
 - `evidence/LAUNCH-2026-11-16-owner-authorization.md`
 - `evidence/LAUNCH-2026-11-16-preflight.md`
 - `evidence/M5-2026-11-16-claude-plugin-fallback.md`
+- `evidence/M5-2026-11-16-codex-autodiscovery.md`
 - `evidence/M5-2026-11-16-antigravity.md`
 - `evidence/M5-2026-11-16-kimi-smoke.md`
 - `evidence/M10-2026-11-14-progress-1.md`

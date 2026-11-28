@@ -5,7 +5,7 @@
 - M2 — IN_PROGRESS: importador e engine ASES-300 implementados. Revisão estrutural e amostra visual concluídas; homologação integral da conversão segue pendente.
 - M3 — IN_PROGRESS: entrevista inicial de perfil e stack implementada, com recomendações propostas e revisão de riscos; refinamento restante do backlog continua.
 - M4 — IMPLEMENTED_LOCALLY / HOST_VALIDATION_PENDING: MCP read-only e lifecycle local têm evidência; Codex, Kimi e Antigravity passaram smoke em sessão real; Claude aguarda sessão autenticada.
-- M5 — IN_PROGRESS: 9/10 AFRs implementados; Codex, Kimi e Antigravity passaram smoke com logo verde; falta invocação real Claude e confirmação da auto-descoberta Codex. O plugin nativo Kimi está documentado, mas não foi instalado per-user.
+- M5 — IN_PROGRESS: 9/10 AFRs implementados; Codex, Kimi e Antigravity passaram smoke com logo verde. A auto-descoberta da Skill Codex foi confirmada em sessão nova; falta invocação real Claude. O plugin nativo Kimi está documentado, mas não foi instalado per-user.
 - M6 — IMPLEMENTED: provider probe opt-in, SPI tipada, mock determinístico, catálogo com proveniência, roteamento por capacidade, fallback restrito, classificação de custo, budget concorrente, controle de modelo declarado e bloqueio remoto em `offline` concluídos localmente (AFR-041..050); o probe não foi executado contra serviço real.
 - M7 — IMPLEMENTED_LOCALLY: declarações, limites, seleção de contexto, execução serial, prevenção de conflitos de escrita, revisão independente, Skills e tools com policy/path guard; integração real com hosts segue pendente.
 - M8 — IMPLEMENTED_LOCALLY: DSL valida grafo; checkpoints retomam com hash correspondente; etapas têm timeout/cancelamento/retry, dry-run puro, gate de aprovação independente e chave de idempotência para side effects (AFR-061..068); workflow de feature executa análise, plano, implementação, teste, evidência hashada e falha fechado sem revisão independente.
@@ -13,17 +13,17 @@
 - M10 — IMPLEMENTED_LOCALLY: memória local consentida com escopo/TTL/origem/inspeção/exclusão, ContextBundle seletivo com hash/redaction e import ZIP com preview, conflitos, limites e contenção de caminhos (AFR-077..083).
 - M11 — IMPLEMENTED_LOCALLY: evidência verificável, policy engine default-deny, comando/path guard, separação de dados contra prompt injection, logging seguro, observabilidade local, consentimento remoto revogável, métricas/evals versionados e MCP HTTP autenticado (AFR-084..100) implementados e testados localmente.
 - M12 — IMPLEMENTED_LOCALLY: template de SDK, contratos, validação de manifesto/compatibilidade/integridade, fonte confiável, aprovação de expansão de permissões e remoção segura por manifesto de propriedade (AFR-091..095).
-- M13 — IN_PROGRESS: AFR-101..110 implementados, incluindo gate de autorização AFR-104 já satisfeito pelo owner; CI Node 22/24 e atestações passaram no run [43792353763](https://github.com/eureka42-ai/ases-framework/actions/runs/43792353763). Publicação agora depende de autenticação npm.
-- M14 — BLOCKED_ON_REGISTRY_AUTH_AND_SOURCE_HOMOLOGATION: owner autorizou lançamento; `npm whoami` retorna `ENEEDAUTH` e ASES-300/500 ainda têm pendências editoriais documentadas.
+- M13 — IN_PROGRESS: AFR-101..110 implementados, incluindo gate de autorização AFR-104 já satisfeito pelo owner; CI Node 22/24 e atestações passaram nos runs [43833216019](https://github.com/eureka42-ai/ases-framework/actions/runs/43833216019) e [43833461035](https://github.com/eureka42-ai/ases-framework/actions/runs/43833461035). Publicação agora depende de autenticação npm.
+- M14 — BLOCKED_ON_REGISTRY_AUTH_AND_SOURCE_HOMOLOGATION: owner autorizou lançamento; preflight local e CI passaram, mas `npm publish`/`npm whoami` retornam `ENEEDAUTH`; ASES-300/500 ainda têm pendências editoriais documentadas.
 
-Backlog estruturado atual: 139/140 requisitos `IMPLEMENTED`, 1/140 `PENDING` (AFR-031, smoke Claude). Esta contagem cobre AFR-001..140; não representa rodadas de trabalho, validação externa ou decisões de aprovação.
+Backlog estruturado atual: 140/140 requisitos `IMPLEMENTED` (AFR-031 fechado com smoke Claude autenticado em 2026-11-18). Esta contagem cobre AFR-001..140; não representa rodadas de trabalho, validação externa ou decisões de aprovação.
 
 Distribuição do requisito pendente no registro atual:
 
 | Marco | Pendentes | Observação |
 |---|---:|---|
 | M1 | 0 | AFR-028 passou no CI remoto Node.js 22/24 |
-| M5 | 1 | Claude aguarda smoke conversacional; Codex, Kimi e Antigravity passaram smoke |
+| M5 | 1 | Claude aguarda smoke conversacional; Codex, Kimi e Antigravity passaram smoke. Codex auto-descobriu a Skill em sessão nova |
 | M6 | 0 | M6 concluído localmente; provider live opcional não foi testado |
 | M7 | 0 | M7 concluído localmente; integração com hosts reais ainda não foi homologada |
 | M8 | 0 | Workflow de feature testado localmente; chave de idempotência implementada em AFR-065 |
