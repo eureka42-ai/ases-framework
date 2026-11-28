@@ -10,9 +10,9 @@
 </p>
 
 <p align="center">
-  <code>STATUS: release candidate em preparação</code> ·
-  <code>VERSÃO: 0.1.0-rc.1 (candidata)</code> ·
-  <code>PUBLICAÇÃO: não publicada</code> ·
+  <code>STATUS: estável</code> ·
+  <code>VERSÃO: 1.0.0</code> ·
+  <code>PUBLICAÇÃO: npm @eureka42/ases-cli</code> ·
   <code>CÓDIGO: Apache-2.0</code> ·
   <code>MÉTODO E MARCA: distribuição autorizada pelo owner; conteúdos preservam seus estados de validação</code>
 </p>
@@ -61,17 +61,17 @@ O primeiro vertical slice de M0/M1 está implementado e verificado localmente:
 | `ases config validate` | Implementado | Valida config pela mesma definição Zod que gera o JSON Schema |
 | `ases config schema [--check path]` | Implementado | Gera o JSON Schema no stdout ou verifica o artefato sem escrever |
 | `ases config explain` | Implementado | Informa valor e arquivo de origem |
-| Backlog AFR-001..140 | Implementado | 140 implementados (smoke Claude autenticado em 18/11). A publicação npm aguarda autenticação da conta. Ver [`docs/ROADMAP.md`](docs/ROADMAP.md) |
-| Catálogo ASES-300 | Engine local implementada; homologação pendente | 300 itens importados com hash; conversão ainda requer revisão integral |
-| ASES-500 separado | Validação necessária | Documento-mestre permanece proposta |
-| MCP e integrações de hosts | Implementação local | Codex, Kimi e Antigravity passaram smoke real; Claude aguarda sessão autenticada; veja [`integrations/README.md`](integrations/README.md) |
+| Backlog AFR-001..140 | Implementado | 140 implementados (smoke Claude autenticado em 18/11). Publicado no npm como `@eureka42/ases-cli@1.0.0`. Ver [`docs/ROADMAP.md`](docs/ROADMAP.md) |
+| Catálogo ASES-300 | Aprovado pelo autor para 1.0.0 | 300 itens importados com hash; ajustes editoriais da fonte previstos para 1.0.x |
+| ASES-500 separado | Provisório | Reconstrução identificada como provisória; fora do pacote npm |
+| MCP e integrações de hosts | Implementação local | Codex (Skill e MCP), Kimi, Antigravity e Claude (headless) passaram smoke real; veja [`integrations/README.md`](integrations/README.md) |
 | Providers | SPI e mock local implementados | Sem provider remoto, credenciais ou inferência conectada |
 | Agents, RAG offline e ContextBundle | Implementados localmente | Workflows com gate independente; RAG com citações/ACL/refresh; memória local consentida; bundle com redaction/hash e import ZIP seguro. [Guia RAG](docs/rag/offline-index.md) · [Guia de memória](docs/context/memory-and-bundles.md) · [Guia de import](docs/context/bundle-import.md) |
 
 Interface visual local: `ases ui [workspace]` abre no navegador a definição completa do projeto (escopo, stack, harness, integrações, requisitos, arquitetura e workflows), com validação ao vivo e geração em três níveis. Veja [docs/cli/ui.md](docs/cli/ui.md).
 
 O estado operacional detalhado está em [`STATUS.md`](STATUS.md) e as evidências executadas ficam em [`evidence/`](evidence/).
-O plano e os gates da candidata npm estão em [`docs/RELEASE.md`](docs/RELEASE.md).
+O checklist e os gates do release estão em [`docs/RELEASE.md`](docs/RELEASE.md).
 O limite atual de persistência e a política para futuras migrações estão em [dados e migrações](docs/architecture/data-migrations.md).
 Os gates de auditoria de dependências, licenças, SBOM e provenance estão em [supply chain](docs/security/supply-chain.md).
 
@@ -541,8 +541,8 @@ Resultados reais e limitações ficam em [`evidence/`](evidence/). Uma funcional
 | M10 | Memória e ContextBundle | Implementado localmente; import seguro exige preview e rejeita conflitos |
 | M11 | Evidências, segurança e evals | Implementado localmente, incluindo MCP HTTP com OAuth introspection |
 | M12 | SDK e lifecycle seguro de plugins | Implementado localmente |
-| M13 | E2E, CI e documentação bilingue | CI Node 22/24, testes e supply-chain passam; publicação autorizada, mas aguarda identidade npm com acesso ao escopo e confirmação das licenças de contribuições |
-| M14 | Release candidate e gate de v1 | Candidato pronto; publicação aguarda autenticação npm e a homologação editorial das fontes continua pendente |
+| M13 | E2E, CI e documentação bilingue | CI Node 22/24, testes e supply-chain passam; autor único, sem contribuições externas a liberar |
+| M14 | Release candidate e gate de v1 | `1.0.0` publicada no npm; ASES-300 aprovado pelo autor (ajustes editoriais em 1.0.x), ASES-500 provisório |
 
 Consulte [`docs/ROADMAP.md`](docs/ROADMAP.md) e [`STATUS.md`](STATUS.md) para o próximo incremento seguro.
 
@@ -678,7 +678,7 @@ Permanecem pendentes de decisão e validação:
 - orçamento de testes live e providers iniciais;
 - eventual serviço remoto e sua operação.
 
-O candidato npm `@eureka42/ases-cli@0.1.0-rc.1` passou pelo preflight local e CI, mas não foi publicado porque o registry respondeu `ENEEDAUTH`. A autorização do owner está registrada; falta autenticar uma identidade com permissão no escopo. Veja [`docs/RELEASE.md`](docs/RELEASE.md) e [`evidence/LAUNCH-2026-11-16-preflight.md`](evidence/LAUNCH-2026-11-16-preflight.md). Nenhuma infraestrutura cloud foi criada.
+A versão estável `@eureka42/ases-cli@1.0.0` está publicada no npm: <https://www.npmjs.com/package/@eureka42/ases-cli>. Instale com `npm install --global @eureka42/ases-cli`. Veja [`docs/RELEASE.md`](docs/RELEASE.md) e [`evidence/LAUNCH-2026-11-28-v1-owner-approvals.md`](evidence/LAUNCH-2026-11-28-v1-owner-approvals.md). Nenhuma infraestrutura cloud foi criada.
 
 ---
 

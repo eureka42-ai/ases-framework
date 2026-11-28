@@ -2,7 +2,7 @@
   "name": "eureka42-ases",
   "displayName": "Eureka42 ASES",
   "description": "Start a project with the ASES interview in the integrated terminal.",
-  "version": "0.1.0-rc.1",
+  "version": "1.0.0",
   "publisher": "eureka42",
   "license": "Apache-2.0",
   "engines": { "vscode": "^1.85.0" },

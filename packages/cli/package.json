@@ -1,6 +1,6 @@
 {
   "name": "@eureka42/ases-cli",
-  "version": "0.1.0-rc.1",
+  "version": "1.0.0",
   "description": "EUREKA42 ASES project discovery, stack assessment, and verified software CLI",
   "license": "Apache-2.0",
   "author": "Eureka42 AI",
@@ -27,7 +27,7 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "next"
+    "tag": "latest"
   },
   "type": "module",
   "bin": {

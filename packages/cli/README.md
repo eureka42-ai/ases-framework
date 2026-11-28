@@ -4,7 +4,7 @@ The `ases` command starts the EUREKA42 ASES project-discovery workflow, validate
 
 ## Status
 
-This package is a release candidate (`0.1.0-rc.1`). It has not been published to npm. Host integrations remain experimental; confirm each host's current support status in the repository's `integrations/README.md` before relying on it.
+Stable release `1.0.0`, published on npm as `@eureka42/ases-cli`. Each host integration's tested scope and known limits are listed in the repository's `integrations/README.md`.
 
 ## Requirements
 
@@ -22,16 +22,12 @@ npm install --global ./packages/cli
 ases --version
 ```
 
-## Install from npm after publication
-
-Once the release is published, install the package with:
+## Install from npm
 
 ```sh
-npm install --global @eureka42/ases-cli@0.1.0-rc.1
+npm install --global @eureka42/ases-cli
 ases --version
 ```
-
-The command above is future-facing; npm publication has not happened yet.
 
 ## First steps
 

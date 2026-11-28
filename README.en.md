@@ -4,7 +4,7 @@
 
 Day to day, you use the framework through **ASES-CLI by EUREKA42**: the command-line tool, run as `ases`, which includes the `ases ui` visual interface.
 
-> **Development release:** `0.1.0-rc.1`. The npm package has not been published. Host integrations are experimental and are not declared officially supported. ASES-300 source homologation and release rights approval remain open. See [project status](STATUS.md), [roadmap](docs/ROADMAP.md), and [release gates](docs/RELEASE.md).
+> **Stable release:** `1.0.0`, published on npm as `@eureka42/ases-cli`. Host integrations are smoke-tested with documented limits. ASES-300 is approved by its author for 1.0.0 (editorial fixes deferred to 1.0.x); ASES-500 remains a provisional reconstruction. See [project status](STATUS.md), [roadmap](docs/ROADMAP.md), and [release gates](docs/RELEASE.md).
 
 ## Requirements
 
