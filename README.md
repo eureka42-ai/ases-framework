@@ -17,8 +17,22 @@
   <code>MÉTODO E MARCA: distribuição autorizada pelo owner; conteúdos preservam seus estados de validação</code>
 </p>
 
-> [!IMPORTANT]
-> Este repositório é um projeto em desenvolvimento. O pacote ainda não foi publicado no npm, nenhum host foi declarado oficialmente suportado e o catálogo ASES-300 presente em `FONTES_ASES_PARA_DESKTOP_FRAMEWORK/` ainda é uma conversão de trabalho não homologada. O ASES-500 está rotulado como reconstrução para validação. Use a instalação local descrita abaixo.
+## Instalação
+
+[![npm](https://img.shields.io/npm/v/@eureka42/ases-cli?label=npm&color=00A982)](https://www.npmjs.com/package/@eureka42/ases-cli)
+
+Requer Node.js 22 ou superior.
+
+```bash
+npm install --global @eureka42/ases-cli
+ases --version
+ases welcome --color
+```
+
+Sem instalar: `npx @eureka42/ases-cli welcome --color`.
+
+> [!NOTE]
+> Versão estável `1.0.0`. O catálogo ASES-300 foi aprovado pelo autor (ajustes editoriais previstos para 1.0.x); o ASES-500 é uma reconstrução provisória e não vai no pacote npm. Os limites testados de cada host estão em [`integrations/README.md`](integrations/README.md).
 
 Leia também o [guia em inglês](README.en.md).
 
@@ -88,9 +102,9 @@ Os gates de auditoria de dependências, licenças, SBOM e provenance estão em [
 
 O manifesto aceita Node.js `>=22`, mas isso ainda é uma proposta técnica. Somente o ambiente acima foi testado nesta fase. A matriz de suporte para versões LTS e sistemas operacionais será promovida à medida que a CI multiplataforma produzir evidências reproduzíveis.
 
-## Instalação local — caminho recomendado hoje
+## Instalação a partir do código-fonte (desenvolvimento)
 
-O projeto ainda não possui pacote público. Clone o repositório e execute a partir do código-fonte:
+Para usar, prefira o pacote npm (veja [Instalação](#instalação)). Para contribuir ou testar mudanças, clone o repositório:
 
 ```bash
 git clone https://github.com/eureka42-ai/ases-framework.git
@@ -114,7 +128,7 @@ ases --version
 ```
 
 > [!CAUTION]
-> A instalação global acima é destinada somente a desenvolvimento local. Não confunda esse fluxo com um pacote publicado ou uma versão estável.
+> Essa instalação usa o seu checkout local. Para a versão publicada, use `npm install --global @eureka42/ases-cli`.
 
 ### Desenvolvimento com pnpm
 
