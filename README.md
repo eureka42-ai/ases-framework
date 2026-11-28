@@ -42,6 +42,8 @@ eureka42-framework welcome --color
 
 Sem instalar: `npx @eureka42/framework welcome --color`.
 
+**Auto-atualização:** instalado globalmente, o `eureka42-framework` verifica o npm no máximo uma vez por dia, em segundo plano, e se atualiza sozinho; avisa na execução seguinte. Para atualizar na hora: `eureka42-framework update`. Para desligar: `EUREKA42_NO_UPDATE=1`. Não roda em CI, via `npx`, fora de terminal interativo (ex.: `mcp` iniciado por um host) nem com `--json`.
+
 O comando é `eureka42-framework`: todos os subcomandos documentados abaixo como `ases <comando>` funcionam como `eureka42-framework <comando>` (ex.: `eureka42-framework init`, `eureka42-framework ui`). O runtime é publicado como [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli); instalá-lo diretamente fornece o comando curto `ases`, usado pelas Skills dos hosts para exibir o logo (sem ele, elas usam o fallback embutido).
 
 ## Linguagens e tecnologias
