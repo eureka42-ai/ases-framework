@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "eureka42-ases",
   "displayName": "EUREKA42 ASES",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Discover project needs, assess technology choices, and guide verified software delivery with EUREKA42 ASES.",
   "logo": "assets/eureka42-logo.png",
   "suggestedPrompts": [

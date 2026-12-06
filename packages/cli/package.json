@@ -1,6 +1,6 @@
 {
   "name": "@eureka42/ases-cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "EUREKA42 ASES project discovery, stack assessment, and verified software CLI",
   "license": "Apache-2.0",
   "author": "Eureka42 AI",
@@ -46,6 +46,8 @@
     "dist/index.d.ts",
     "dist/brand.js",
     "dist/brand.d.ts",
+    "dist/cli-name.js",
+    "dist/cli-name.d.ts",
     "dist/catalog.js",
     "dist/catalog.d.ts",
     "dist/traceability-graph.js",

@@ -4,7 +4,7 @@ The `ases` command starts the EUREKA42 ASES project-discovery workflow, validate
 
 ## Status
 
-Stable release `1.0.0`, published on npm as `@eureka42/ases-cli`. Each host integration's tested scope and known limits are listed in the repository's `integrations/README.md`.
+Stable release `1.0.1`, published on npm as `@eureka42/ases-cli`. Each host integration's tested scope and known limits are listed in the repository's `integrations/README.md`.
 
 ## Requirements
 

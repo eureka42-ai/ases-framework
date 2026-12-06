@@ -17,7 +17,7 @@ From the repository root, package the extension and install the generated VSIX:
 cd integrations/vscode
 npm install --global @vscode/vsce
 vsce package
-code --install-extension eureka42-ases-1.0.0.vsix
+code --install-extension eureka42-ases-1.0.1.vsix
 ```
 
 The extension source and icon are also included in the ASES CLI package under `dist/integrations/vscode/`.

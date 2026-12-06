@@ -27,7 +27,7 @@ test("CLI end-to-end initializes, executes, installs, updates and uninstalls a h
 
   const version = await cli(["--version"]);
   assert.equal(version.code, 0);
-  assert.match(version.stdout, /^1\.0\.0/);
+  assert.equal(version.stdout.trim(), JSON.parse(await readFile(join(process.cwd(), "packages/cli/package.json"), "utf8")).version);
 
   const nonTtyInterview = await cli(["interview", workspace, "--json"]);
   assert.equal(nonTtyInterview.code, 2);

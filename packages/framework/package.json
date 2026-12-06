@@ -1,6 +1,6 @@
 {
   "name": "@eureka42/framework",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "EUREKA42 Framework — specification-to-verified-software toolkit (installs the `eureka42-framework` command)",
   "license": "Apache-2.0",
   "author": "Eureka42 AI",
@@ -46,6 +46,6 @@
     "TRADEMARKS.md"
   ],
   "dependencies": {
-    "@eureka42/ases-cli": "1.0.0"
+    "@eureka42/ases-cli": "1.0.1"
   }
 }

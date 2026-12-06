@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "reviewStatus": "APPROVED",
-  "reviewedAt": "2026-11-28",
+  "reviewedAt": "2026-12-06",
   "reviewedBy": "Eureka42 ASES maintainers",
   "reviewScope": "First-party marketplace metadata and host plugin manifests in this repository; this is not a third-party code audit or guarantee about future releases. The Claude plugin includes a static, dependency-free welcome script; the shared onboarding Skill also contains a fixed terminal-only ANSI welcome fallback. These render the approved brand banner and do not access the workspace. The Antigravity CLI plugin includes its own static welcome helper. No startup hook runs automatically.",
   "decision": "Publish the first-party listing with the controls and limitations recorded below.",
@@ -29,6 +29,12 @@
       "severity": "INFO",
       "status": "DOCUMENTED",
       "detail": "2026-11-28 re-review for v1.0.0: the five host manifests changed only the version field (0.1.0-rc.1 -> 1.0.0); no behavior change."
+    },
+    {
+      "id": "MR-005",
+      "severity": "INFO",
+      "status": "DOCUMENTED",
+      "detail": "2026-12-06 re-review for v1.0.1: the five host manifests changed only the version field (1.0.0 -> 1.0.1); no behavior change."
     }
   ],
   "artifacts": [
@@ -42,19 +48,19 @@
     },
     {
       "path": "integrations/claude-code/.claude-plugin/plugin.json",
-      "sha256": "1b239e65bb1a1e8917852301dcc47d4e8dc606dddfde9bea23b9e945d53a3ef6"
+      "sha256": "85e0f2f43970d8d338ce6369aa0798dff585a3d62a96afb6eeb124f61f4890c5"
     },
     {
       "path": "integrations/kimi-code/kimi.plugin.json",
-      "sha256": "906ed5eb628a2f41b29389c9ecc6fed95f77b20dacd8c61409f4470a6f1aa177"
+      "sha256": "42103e7261ea2b055f35b0321160d2a72d7e76bb51c0e89da9edd4051cc6798d"
     },
     {
       "path": "integrations/gemini-cli/gemini-extension.json",
-      "sha256": "4b732e6ec95de1e56aff5a5713ed1dd132238948399a001c06af42d56768d02b"
+      "sha256": "aaa4ec9d072484de5ad0bdc232b2642a10ceb551f0f7f2483d57183a4d9a5a0e"
     },
     {
       "path": "integrations/codex/plugin.json",
-      "sha256": "1e714ba5a7c964b731d89f7c264da109907a480b13a410df0468987933ef26b9"
+      "sha256": "72e3df0c8c6cf88a021b6b4fa6359e19cfa580ecf8035f04f931d026386606f3"
     },
     {
       "path": ".agents/skills/ases-project-start/SKILL.md",
@@ -98,7 +104,7 @@
     },
     {
       "path": "integrations/antigravity-cli/plugin.json",
-      "sha256": "816c579e38c077b5ba47e4a64375a73382261564c37369400097e31dff78b72a"
+      "sha256": "201215ddac1c1ca477e696d65cfd87d15b151b015ad2053c5f2a35872903b154"
     },
     {
       "path": "integrations/antigravity-cli/README.md",

@@ -14,7 +14,7 @@
 - M11 — IMPLEMENTED_LOCALLY: evidência verificável, policy engine default-deny, comando/path guard, separação de dados contra prompt injection, logging seguro, observabilidade local, consentimento remoto revogável, métricas/evals versionados e MCP HTTP autenticado (AFR-084..100) implementados e testados localmente.
 - M12 — IMPLEMENTED_LOCALLY: template de SDK, contratos, validação de manifesto/compatibilidade/integridade, fonte confiável, aprovação de expansão de permissões e remoção segura por manifesto de propriedade (AFR-091..095).
 - M13 — IN_PROGRESS: AFR-101..110 implementados, incluindo gate de autorização AFR-104 já satisfeito pelo owner; CI Node 22/24 e atestações passaram nos runs [43833216019](https://github.com/eureka42-ai/ases-framework/actions/runs/43833216019) e [43833461035](https://github.com/eureka42-ai/ases-framework/actions/runs/43833461035). Publicação concluída em 2026-11-28.
-- M14 — RELEASED: `@eureka42/ases-cli@1.0.0` publicado no npm em 2026-11-28, tag `v1.0.0` e GitHub Release. Próximo: 1.0.x com ajustes editoriais do ASES-300 e logos otimizados.
+- M14 — RELEASED: `@eureka42/ases-cli@1.0.0` publicado no npm em 2026-11-28, tag `v1.0.0` e GitHub Release. Próximo: 1.0.x com ajustes editoriais do ASES-300 e logos otimizados. 1.0.1 (framework 1.1.1) em 2026-12-06: correções de Windows e da UI testadas com Claude Code, Antigravity e OpenCode.
 
 Backlog estruturado atual: 140/140 requisitos `IMPLEMENTED` (AFR-031 fechado com smoke Claude autenticado em 2026-11-18). Esta contagem cobre AFR-001..140; não representa rodadas de trabalho, validação externa ou decisões de aprovação.
 

@@ -30,7 +30,7 @@
 
 Day to day, you use the framework through **ASES-CLI by EUREKA42**: the command-line tool, run as `ases`, which includes the `ases ui` visual interface.
 
-> **Stable release:** `1.0.0`, published on npm as [`@eureka42/framework`](https://www.npmjs.com/package/@eureka42/framework). Host integrations are smoke-tested with documented limits. ASES-300 is approved by its author for 1.0.0 (editorial fixes deferred to 1.0.x); ASES-500 remains a provisional reconstruction. See [project status](STATUS.md), [roadmap](docs/ROADMAP.md), and [release gates](docs/RELEASE.md).
+> **Stable release:** `1.0.1` (`@eureka42/framework` 1.1.1), published on npm as [`@eureka42/framework`](https://www.npmjs.com/package/@eureka42/framework). Host integrations are smoke-tested with documented limits. ASES-300 is approved by its author for 1.0.0 (editorial fixes deferred to 1.0.x); ASES-500 remains a provisional reconstruction. See [project status](STATUS.md), [roadmap](docs/ROADMAP.md), and [release gates](docs/RELEASE.md).
 
 ## Requirements
 

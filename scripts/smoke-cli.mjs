@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 
 const cliPath = fileURLToPath(new URL("../packages/cli/dist/bin.js", import.meta.url));
 const invoke = (...args) => execFileSync(process.execPath, [cliPath, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-assert.match(invoke("--version"), /^1\.0\.0/);
+const { version: cliVersion } = JSON.parse(await readFile(fileURLToPath(new URL("../packages/cli/package.json", import.meta.url)), "utf8"));
+assert.equal(invoke("--version").trim(), cliVersion);
 assert.match(invoke("welcome", "--no-color"), /EUREKA42/);
 const workspace = await mkdtemp(join(tmpdir(), "ases-ci-smoke-"));
 try {

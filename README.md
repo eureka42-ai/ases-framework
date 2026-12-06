@@ -76,7 +76,7 @@ O comando é `eureka42-framework`: todos os subcomandos documentados abaixo como
 - [Instalação pelo código-fonte](#instalação-a-partir-do-código-fonte-desenvolvimento) · [Troubleshooting](#troubleshooting) · [Contribuição](#contribuição) · [Autores](#-autores) · [Licença](#governança-licença-e-publicação)
 
 > [!NOTE]
-> Versão estável `1.0.0`. O catálogo ASES-300 foi aprovado pelo autor (ajustes editoriais previstos para 1.0.x); o ASES-500 é uma reconstrução provisória e não vai no pacote npm. Os limites testados de cada host estão em [`integrations/README.md`](integrations/README.md).
+> Versão estável `1.0.1` (`@eureka42/framework` 1.1.1). O catálogo ASES-300 foi aprovado pelo autor (ajustes editoriais previstos para 1.0.x); o ASES-500 é uma reconstrução provisória e não vai no pacote npm. Os limites testados de cada host estão em [`integrations/README.md`](integrations/README.md).
 
 Leia também o [guia em inglês](README.en.md).
 
@@ -119,7 +119,7 @@ O primeiro vertical slice de M0/M1 está implementado e verificado localmente:
 | `ases config validate` | Implementado | Valida config pela mesma definição Zod que gera o JSON Schema |
 | `ases config schema [--check path]` | Implementado | Gera o JSON Schema no stdout ou verifica o artefato sem escrever |
 | `ases config explain` | Implementado | Informa valor e arquivo de origem |
-| Backlog AFR-001..140 | Implementado | 140 implementados (smoke Claude autenticado em 18/11). Publicado no npm como `@eureka42/ases-cli@1.0.0`. Ver [`docs/ROADMAP.md`](docs/ROADMAP.md) |
+| Backlog AFR-001..140 | Implementado | 140 implementados (smoke Claude autenticado em 18/11). Publicado no npm como `@eureka42/ases-cli@1.0.1`. Ver [`docs/ROADMAP.md`](docs/ROADMAP.md) |
 | Catálogo ASES-300 | Aprovado pelo autor para 1.0.0 | 300 itens importados com hash; ajustes editoriais da fonte previstos para 1.0.x |
 | ASES-500 separado | Provisório | Reconstrução identificada como provisória; fora do pacote npm |
 | MCP e integrações de hosts | Implementação local | Codex (Skill e MCP), Kimi, Antigravity e Claude (headless) passaram smoke real; veja [`integrations/README.md`](integrations/README.md) |
@@ -736,7 +736,7 @@ Permanecem pendentes de decisão e validação:
 - orçamento de testes live e providers iniciais;
 - eventual serviço remoto e sua operação.
 
-A versão estável `1.0.0` está publicada no npm como [`@eureka42/framework`](https://www.npmjs.com/package/@eureka42/framework) (runtime em [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli)). Instale com `npm install --global @eureka42/framework`. Veja [`docs/RELEASE.md`](docs/RELEASE.md) e [`evidence/LAUNCH-2026-11-28-v1-owner-approvals.md`](evidence/LAUNCH-2026-11-28-v1-owner-approvals.md). Nenhuma infraestrutura cloud foi criada.
+A versão estável `1.0.1` está publicada no npm como [`@eureka42/framework`](https://www.npmjs.com/package/@eureka42/framework) (runtime em [`@eureka42/ases-cli`](https://www.npmjs.com/package/@eureka42/ases-cli)). Instale com `npm install --global @eureka42/framework`. Veja [`docs/RELEASE.md`](docs/RELEASE.md) e [`evidence/LAUNCH-2026-11-28-v1-owner-approvals.md`](evidence/LAUNCH-2026-11-28-v1-owner-approvals.md). Nenhuma infraestrutura cloud foi criada.
 
 ---
 
