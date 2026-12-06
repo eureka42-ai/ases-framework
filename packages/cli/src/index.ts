@@ -1,9 +1,9 @@
-import { access, lstat, mkdir, readFile, rmdir, unlink, writeFile } from "node:fs/promises";
+import { access, lstat, mkdir, readFile, readdir, rmdir, unlink, writeFile } from "node:fs/promises";
 import { constants } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { platform, release } from "node:os";
 import { createHash } from "node:crypto";
-import { execFile } from "node:child_process";
+import { exec, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { renderLogo } from "./brand.js";
 import { VERSION } from "./version.js";
@@ -24,6 +24,7 @@ import { installKnowledgeLibrary, knowledgeLibraryManifest, listKnowledgeLibrari
 import { renderHelp, resolveLocale, welcomeTagline } from "./i18n.js";
 import { analyzeCodeImpact } from "./code-impact.js";
 import { runMutationCampaign } from "./mutation-testing.js";
+import { CLI_NAME } from "./cli-name.js";
 import { createCloudflareVectorizeStore, createLocalVectorStore, createPgVectorStore, createQdrantVectorStore } from "./vector-store.js";
 import { createR2BackupObjectStore, decryptBackup, deleteEncryptedBackup, downloadEncryptedBackup, encryptBackup, uploadEncryptedBackup } from "./encrypted-backup.js";
 
@@ -115,6 +116,7 @@ interface ProjectConfig {
 }
 
 const execFileAsync = promisify(execFile);
+const execAsync = promisify(exec);
 
 function slugify(value: string): string {
   return value
@@ -164,9 +166,10 @@ export function checkNodeVersion(version: string): { status: "pass" | "warn"; re
     : { status: "warn", remediation: "Instale Node.js 22 ou superior, conforme engines.node do projeto." };
 }
 
-export async function initProject(rootArg: string | undefined, dryRun: boolean, json: boolean): Promise<CommandResult> {
+export async function initProject(rootArg: string | undefined, dryRun: boolean, json: boolean, projectName?: string): Promise<CommandResult> {
   const root = resolve(rootArg ?? process.cwd());
-  const name = basename(root);
+  // The interface passes the official name typed by the person; the CLI falls back to the folder name.
+  const name = projectName?.trim() || basename(root);
   const asesDir = join(root, ".ases");
   const configPath = join(asesDir, "config.json");
   const statusPath = join(asesDir, "STATUS.md");
@@ -193,7 +196,7 @@ export async function initProject(rootArg: string | undefined, dryRun: boolean, 
   const generated = [
     { path: ".ases/config.json", absolute: configPath, content: `${JSON.stringify(config, null, 2)}\n` },
     { path: ".ases/STATUS.md", absolute: statusPath, content: "# Status do projeto ASES\n\nEstado: INITIALIZED\n\nNenhum requisito foi verificado ainda.\n" },
-    { path: "NEXT_STEPS.md", absolute: nextStepsPath, content: "# Próximos passos\n\n1. Execute `ases doctor`.\n2. Revise `.ases/config.json`.\n3. Mantenha decisões humanas como `PROPOSED` até confirmação.\n" }
+    { path: "NEXT_STEPS.md", absolute: nextStepsPath, content: "# Próximos passos\n\n1. Execute `" + CLI_NAME + " doctor`.\n2. Revise `.ases/config.json`.\n3. Mantenha decisões humanas como `PROPOSED` até confirmação.\n" }
   ];
   await mkdir(asesDir, { recursive: true });
   for (const file of generated) await writeFile(file.absolute, file.content, { flag: "wx" });
@@ -316,7 +319,7 @@ async function doctor(rootArg: string | undefined, json: boolean): Promise<Comma
     { id: "npm", status: npm.available ? "pass" : "warn", detail: npm.detail, ...(npm.available ? {} : { remediation: "Instale Node.js com npm ou adicione o executável ao PATH." }) },
     { id: "pnpm", status: pnpm.available ? "pass" : "warn", detail: pnpm.detail, ...(pnpm.available ? {} : { remediation: "Ative pnpm pelo Corepack com `corepack pnpm --version` se o projeto exigir esse gerenciador." }) },
     { id: "workspace", status: workspaceExists ? "pass" : "fail", detail: root, ...(!workspaceExists ? { remediation: `Crie ou corrija o diretório do workspace: ${root}` } : {}) },
-    { id: "ases-config", status: configExists ? "pass" : "warn", detail: "configuração ASES local", ...(!configExists ? { remediation: `Execute ases init ${root} para criar a configuração inicial.` } : {}) }
+    { id: "ases-config", status: configExists ? "pass" : "warn", detail: "configuração ASES local", ...(!configExists ? { remediation: `Execute ${CLI_NAME} init ${root} para criar a configuração inicial.` } : {}) }
   ];
   const exitCode = checks.some((check) => check.status === "fail") ? 2 : 0;
   return { exitCode, output: json ? JSON.stringify({ root, checks }, null, 2) : checks.map((c) => `${c.status.toUpperCase()} ${c.id}: ${c.detail}${"remediation" in c ? `\n  Próxima ação: ${c.remediation}` : ""}`).join("\n") };
@@ -324,7 +327,12 @@ async function doctor(rootArg: string | undefined, json: boolean): Promise<Comma
 
 async function detectCommand(command: string, args: string[]): Promise<{ available: boolean; detail: string }> {
   try {
-    const { stdout, stderr } = await execFileAsync(command, args, { timeout: 5_000 });
+    // On Windows npm, pnpm and CLIs installed through npm are .cmd shims, which execFile cannot start without a shell.
+    // Command and args are fixed constants from this file (never user input), so the shell string is safe.
+    const { stdout, stderr } = process.platform === "win32"
+      // NoDefaultCurrentDirectoryInExePath keeps cmd.exe from running a same-named shim planted in the current folder.
+      ? await execAsync([command, ...args].join(" "), { timeout: 5_000, windowsHide: true, env: { ...process.env, NoDefaultCurrentDirectoryInExePath: "1" } })
+      : await execFileAsync(command, args, { timeout: 5_000 });
     return { available: true, detail: (stdout || stderr).trim() };
   } catch {
     return { available: false, detail: `${command} não encontrado ou indisponível` };
@@ -404,7 +412,7 @@ export async function run(argv: string[]): Promise<CommandResult> {
     }
   }
   if (command === "plugin" && args[1] === "remove") {
-    if (!args[2]) return { exitCode: 2, output: "Uso: ases plugin remove <plugin-id> [workspace] [--apply]" };
+    if (!args[2]) return { exitCode: 2, output: `Uso: ${CLI_NAME} plugin remove <plugin-id> [workspace] [--apply]` };
     try {
       const result = await removeInstalledPlugin(args[3] ?? process.cwd(), args[2], argv.includes("--apply") && !dryRun);
       return { exitCode: result.status === "partial" ? 3 : 0, output: json ? JSON.stringify(result, null, 2) : `${result.status.toUpperCase()} plugin ${result.pluginId}\n${JSON.stringify(result, null, 2)}` };
@@ -431,7 +439,7 @@ export async function run(argv: string[]): Promise<CommandResult> {
   if (command === "doctor") return doctor(args[1], json);
   if (command === "catalog" && args[1] === "import-ases300") {
     try {
-      if (!args[2]) return { exitCode: 2, output: "Uso: ases catalog import-ases300 <arquivo.md> [workspace]" };
+      if (!args[2]) return { exitCode: 2, output: `Uso: ${CLI_NAME} catalog import-ases300 <arquivo.md> [workspace]` };
       const result = await importAses300(args[2], args[3] ?? process.cwd());
       return { exitCode: 0, output: json ? JSON.stringify({ ...result, status: "IMPORTED_NOT_HOMOLOGATED" }, null, 2) : `Importados ${result.count} requisitos; fonte ${result.hash}; status IMPORTED_NOT_HOMOLOGATED; saída ${result.output}${result.onlineMarks ? (result.onlineMarks.ignored ? "; marcas da versão online ignoradas: feitas sobre outra versão da fonte" : `; ${result.onlineMarks.applied} marca(s) da versão online aplicada(s)`) : ""}` };
     } catch (error) {
@@ -441,7 +449,7 @@ export async function run(argv: string[]): Promise<CommandResult> {
   }
   if (command === "catalog" && args[1] === "import-product") {
     try {
-      if (!args[2] || !args[3]) return { exitCode: 2, output: "Uso: ases catalog import-product <product-id> <arquivo.md> [workspace]" };
+      if (!args[2] || !args[3]) return { exitCode: 2, output: `Uso: ${CLI_NAME} catalog import-product <product-id> <arquivo.md> [workspace]` };
       const result = await importProductRequirements(args[3], args[4] ?? process.cwd(), args[2]);
       return { exitCode: 0, output: json ? JSON.stringify({ ...result, catalog: "product", productId: args[2], status: "IMPORTED_NOT_HOMOLOGATED" }, null, 2) : `Importados ${result.count} requisitos do produto ${args[2]}; fonte ${result.hash}; status IMPORTED_NOT_HOMOLOGATED; saída ${result.output}` };
     } catch (error) {
@@ -462,7 +470,7 @@ export async function run(argv: string[]): Promise<CommandResult> {
   }
   if (command === "tracker" && args[1] === "import") {
     try {
-      if (!args[2]) return { exitCode: 2, output: "Uso: ases tracker import <bundle.json> [workspace] [--apply]" };
+      if (!args[2]) return { exitCode: 2, output: `Uso: ${CLI_NAME} tracker import <bundle.json> [workspace] [--apply]` };
       const workspace = args.slice(3).filter((arg) => arg !== "--apply" && arg !== "--json")[0] ?? process.cwd();
       const result = await importTrackerTasks(args[2], workspace, argv.includes("--apply"));
       return { exitCode: 0, output: JSON.stringify(result, null, 2) };
@@ -483,7 +491,7 @@ export async function run(argv: string[]): Promise<CommandResult> {
       const templateId = args[2] ?? "";
       const target = args[3] ?? "";
       const projectName = args[4] ?? basename(resolve(target || "ases-project"));
-      if (!target) return { exitCode: 2, output: "Uso: ases template apply <template-id> <diretório-novo> [nome] [--apply]" };
+      if (!target) return { exitCode: 2, output: `Uso: ${CLI_NAME} template apply <template-id> <diretório-novo> [nome] [--apply]` };
       const result = await applyProjectTemplate(templateId, target, projectName, argv.includes("--apply") && !dryRun);
       return { exitCode: 0, output: json ? JSON.stringify(result, null, 2) : `${result.status === "planned" ? "PLANO (nenhum arquivo escrito)" : "CRIADO"}: ${result.template} em ${result.root}\n${result.files.map((path) => `  ${path}`).join("\n")}` };
     } catch (error) { const message = error instanceof Error ? error.message : String(error); return { exitCode: 5, output: json ? JSON.stringify({ code: "ASES_TEMPLATE_APPLY", error: message }) : `Falha ao aplicar template: ${message}` }; }
@@ -525,13 +533,28 @@ export async function run(argv: string[]): Promise<CommandResult> {
       const positional = args.slice(2).filter((arg) => arg !== productId);
       const action = args[1]!;
       const requirementAction = action === "show" || action === "trace";
-      const firstIsId = /^REQ-\d{3}$/.test(positional[0] ?? "");
-      const workspaceArg = requirementAction && firstIsId ? process.cwd() : positional[0] ?? process.cwd();
-      const requirementId = requirementAction ? positional.length > 1 ? positional[1] : firstIsId ? positional[0] : undefined : undefined;
-      const catalog = await readCatalog(workspaceArg, productId);
-      if (action === "show" && !requirementId) return { exitCode: 2, output: "Uso: ases requirements show [workspace] <REQ-ID> [--product id]" };
+      const isId = (value: string | undefined) => /^REQ-\d{3}$/.test(value ?? "");
+      const firstIsId = isId(positional[0]);
+      // Accept "show REQ-017 ./pasta" as well as the documented "show ./pasta REQ-017".
+      const swapped = requirementAction && firstIsId && positional.length > 1 && !isId(positional[1]);
+      const workspaceArg = swapped ? positional[1]! : requirementAction && firstIsId ? process.cwd() : positional[0] ?? process.cwd();
+      const requirementId = requirementAction ? swapped ? positional[0] : positional.length > 1 ? positional[1] : firstIsId ? positional[0] : undefined : undefined;
+      // Product requirements (REQ-301+) live in their own catalog: point at it instead of a bare "not found".
+      const notFound = async () => {
+        const products = productId ? [] : (await readdir(join(resolve(workspaceArg), ".ases", "catalogs", "products")).catch(() => [] as string[])).filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5));
+        const hint = products.length ? `\nOs requisitos do produto (REQ-301 em diante) ficam em outro catálogo. Tente: ${CLI_NAME} requirements ${action} ${requirementId}${workspaceArg === process.cwd() ? "" : ` ${JSON.stringify(workspaceArg)}`} --product ${products[0]}` : "";
+        return { products, result: { exitCode: 2, output: json ? JSON.stringify({ code: "ASES_REQUIREMENT_NOT_FOUND", id: requirementId, ...(products.length ? { products } : {}) }) : `Requisito não encontrado: ${requirementId}${hint}` } };
+      };
+      let catalog: Awaited<ReturnType<typeof readCatalog>>;
+      try { catalog = await readCatalog(workspaceArg, productId); }
+      catch (error) {
+        // Without the ASES-300 catalog, a product id given without --product still deserves the hint.
+        if (requirementId && !productId && Number(requirementId.slice(4)) >= 301) { const missing = await notFound(); if (missing.products.length) return missing.result; }
+        throw error;
+      }
+      if (action === "show" && !requirementId) return { exitCode: 2, output: `Uso: ${CLI_NAME} requirements show [workspace] <REQ-ID> [--product id]` };
       const selected = requirementId ? catalog.requirements.filter((item) => item.id === requirementId) : catalog.requirements;
-      if (requirementId && selected.length === 0) return { exitCode: 2, output: json ? JSON.stringify({ code: "ASES_REQUIREMENT_NOT_FOUND", id: requirementId }) : `Requisito não encontrado: ${requirementId}` };
+      if (requirementId && selected.length === 0) return (await notFound()).result;
       const requirements = selected.map((item) => {
         if (action === "list") return { id: item.id, title: item.title, status: item.status, verificationEligibility: item.verificationEligibility, evidenceIntegrity: item.evidence?.map((evidence) => evidence.integrity) ?? [] };
         if (action === "trace") return {
@@ -549,7 +572,7 @@ export async function run(argv: string[]): Promise<CommandResult> {
       const result = { catalog: catalog.catalog, ...(catalog.productId ? { productId: catalog.productId } : {}), status: catalog.status, source: catalog.source, requirements };
       return { exitCode: 0, output: json ? JSON.stringify(result, null, 2) : selected.map((item) => action === "trace"
         ? `${item.id} [implementação: ${item.status}; elegível: ${item.verificationEligibility?.eligible ? "sim" : "não"}; decisão: ${item.decision?.status ?? "UNDECIDED"}]\n  Referências de decisão: ${(item.traceability?.decisionRefs ?? []).join(", ") || "pendente"}\n  Testes: ${(item.traceability?.testRefs ?? []).join(", ") || "pendente"}\n  Bloqueio: ${item.blocker ? `${item.blocker.dependency} — ${item.blocker.reason}` : "nenhum"}\n  Evidências: ${(item.evidence ?? []).map((evidence) => `${evidence.description} (${evidence.integrity ?? "UNVERIFIABLE"})`).join(", ") || "pendente"}`
-        : `${item.id} — ${item.title} [${item.status}]${item.verificationEligibility?.eligible === false && item.status === "VERIFIED" ? ` [não apto: ${item.verificationEligibility.reason}]` : ""}${item.evidence?.length ? ` [evidência: ${item.evidence.map((evidence) => evidence.integrity ?? "UNVERIFIABLE").join(", ")}]` : ""}${action === "show" ? `\n${item.acceptanceCriteria ?? item.sourceText}` : ""}`).join("\n") };
+        : `${item.id} — ${item.title} [${item.status}]${item.verificationEligibility?.eligible === false && item.status === "VERIFIED" ? ` [não apto: ${item.verificationEligibility.reason}]` : ""}${item.evidence?.length ? ` [evidência: ${item.evidence.map((evidence) => evidence.integrity ?? "UNVERIFIABLE").join(", ")}]` : ""}${action === "show" ? `\n${describeRequirement(item)}` : ""}`).join("\n") };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return { exitCode: 5, output: json ? JSON.stringify({ code: "ASES_CATALOG_UNAVAILABLE", error: message }, null, 2) : `Catálogo não disponível: ${message}\nImporte a fonte ASES-300 localmente primeiro.` };
@@ -624,7 +647,7 @@ export async function run(argv: string[]): Promise<CommandResult> {
   if (command === "host" && args[1] === "restore") {
     const host = args[2];
     if (!HOSTS.includes(host as HostId)) return { exitCode: 2, output: json ? JSON.stringify({ code: "ASES_HOST_INVALID", allowed: HOSTS }, null, 2) : `Host inválido; use: ${HOSTS.join(", ")}` };
-    if (!args[3]) return { exitCode: 2, output: "Uso: ases host restore <host> <backup-id> [workspace] [--apply]" };
+    if (!args[3]) return { exitCode: 2, output: `Uso: ${CLI_NAME} host restore <host> <backup-id> [workspace] [--apply]` };
     try {
       const result = await restoreHostBackup(host as HostId, args[3], args[4] ?? process.cwd(), argv.includes("--apply") && !dryRun);
       return { exitCode: result.status === "conflict" ? 3 : 0, output: json ? JSON.stringify(result, null, 2) : `${result.status.toUpperCase()} backup ${result.backupId}\n${JSON.stringify(result, null, 2)}` };
@@ -655,7 +678,7 @@ export async function run(argv: string[]): Promise<CommandResult> {
   if (command === "policy" && args[1] === "template") return { exitCode: 0, output: JSON.stringify(teamPolicyTemplate, null, 2) };
   if (command === "policy" && (args[1] === "validate" || args[1] === "evaluate")) {
     const policyPath = args[2];
-    if (!policyPath) return { exitCode: 2, output: json ? JSON.stringify({ code: "ASES_POLICY_PATH_REQUIRED", error: "Provide a policy JSON file." }, null, 2) : "Uso: ases policy validate <file> | ases policy evaluate <file> --actor <id> --action <action> --resource <ref>" };
+    if (!policyPath) return { exitCode: 2, output: json ? JSON.stringify({ code: "ASES_POLICY_PATH_REQUIRED", error: "Provide a policy JSON file." }, null, 2) : `Uso: ${CLI_NAME} policy validate <file> | ${CLI_NAME} policy evaluate <file> --actor <id> --action <action> --resource <ref>` };
     try {
       const document = await readTeamPolicyFile(policyPath);
       const validation = validateTeamPolicy(document);
@@ -664,7 +687,7 @@ export async function run(argv: string[]): Promise<CommandResult> {
       const actorId = optionValues(argv, "--actor")[0];
       const action = optionValues(argv, "--action")[0];
       const resource = optionValues(argv, "--resource")[0];
-      if (!actorId || !isSecurityAction(action) || !resource) return { exitCode: 2, output: json ? JSON.stringify({ code: "ASES_POLICY_REQUEST_INVALID", error: "Provide --actor, a known --action and --resource." }, null, 2) : "Uso: ases policy evaluate <file> --actor <id> --action <action> --resource <ref>" };
+      if (!actorId || !isSecurityAction(action) || !resource) return { exitCode: 2, output: json ? JSON.stringify({ code: "ASES_POLICY_REQUEST_INVALID", error: "Provide --actor, a known --action and --resource." }, null, 2) : `Uso: ${CLI_NAME} policy evaluate <file> --actor <id> --action <action> --resource <ref>` };
       const decision = createTeamPolicyEngine(validation.policy).evaluate({ actorId, action, resource });
       return { exitCode: 0, output: json ? JSON.stringify({ allowed: decision.allowed, decision }, null, 2) : `${decision.allowed ? "ALLOW" : "DENY"}: ${decision.reason}` };
     } catch (error) {
@@ -729,3 +752,17 @@ export async function run(argv: string[]): Promise<CommandResult> {
   return { exitCode: 1, output: json ? JSON.stringify({ code: "ASES_COMMAND_UNKNOWN", command }) : `Comando desconhecido: ${command}\n\n${renderHelp(localeResult.locale)}` };
 }
 
+
+/** What "requirements show" prints: the acceptance criterion, the didactic source text and, for N/A, the reason given. */
+function describeRequirement(item: import("./catalog.js").GeneralRequirement): string {
+  const lines: string[] = [];
+  const acceptance = item.acceptanceCriteria?.trim();
+  // The source text often already ends with "Critério de aceite mínimo: ..."; print the criterion once.
+  const source = item.sourceText?.trim();
+  const sourceBody = source?.replace(/^Critério de aceite mínimo:\s*/i, "").trim();
+  const showSource = Boolean(source && sourceBody && sourceBody !== acceptance);
+  if (!acceptance || !showSource || !source!.includes(acceptance)) lines.push(`Critério de aceite: ${acceptance || "ainda não definido"}`);
+  if (showSource) lines.push(...(lines.length ? [""] : []), source!);
+  if (item.status === "N_A" && item.waiver?.justification) lines.push("", `Motivo do N/A: ${item.waiver.justification}`);
+  return lines.join("\n");
+}

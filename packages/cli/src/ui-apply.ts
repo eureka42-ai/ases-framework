@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import { access, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative } from "node:path";
 import { readCatalog, renderProductRequirementsMarkdown, syncProductRequirements } from "./catalog.js";
 import { applyHostIntegration } from "./host-install.js";
-import { createHostPlan, type HostId } from "./host-plan.js";
+import { createHostPlan, readHostAsset, toPosixPath, type HostId } from "./host-plan.js";
 import { initProject } from "./index.js";
-import { runInterview } from "./interview.js";
+import { runInterview, type SpecContext } from "./interview.js";
 import type { InterviewAnswers } from "./recommendations.js";
 import { applyProjectTemplate } from "./templates.js";
 import { loadUiState, slugify, type UiState } from "./ui-project.js";
@@ -26,6 +26,7 @@ const ADR_TOPICS = [
 
 const PRODUCT_MD = "docs/requirements/REQ-301-plus.md";
 const GENERATED = ".ases/ui-generated.json";
+const APP_MARKER = "app/";
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
 async function generatedHashes(root: string): Promise<Record<string, string>> {
   try { return JSON.parse(await readFile(join(root, GENERATED), "utf8")) as Record<string, string>; } catch { return {}; }
@@ -108,9 +109,9 @@ export async function buildUiPlan(workspace: string, level: UiLevel): Promise<Ui
     const install = await hostsToInstall(root, state);
     for (const host of activeHosts(state)) {
       const plan = await createHostPlan(host, root);
-      if (!install.includes(host)) { keep.push(...plan.files.map((file) => isAbsolute(file.target) ? relative(root, file.target) : file.target), `.ases/host-install-${host}.json`); continue; }
+      if (!install.includes(host)) { keep.push(...plan.files.map((file) => toPosixPath(isAbsolute(file.target) ? relative(root, file.target) : file.target)), `.ases/host-install-${host}.json`); continue; }
       for (const file of plan.files) {
-        const path = isAbsolute(file.target) ? relative(root, file.target) : file.target;
+        const path = toPosixPath(isAbsolute(file.target) ? relative(root, file.target) : file.target);
         if (file.action === "CONFLICT") conflicts.push({ path, reason: `Conteúdo diferente do esperado pela integração ${host}.` });
         else if (file.action === "UNCHANGED") keep.push(path);
         else if (!create.includes(path)) create.push(path);
@@ -122,8 +123,15 @@ export async function buildUiPlan(workspace: string, level: UiLevel): Promise<Ui
     const answers = answersOf(state);
     const id = templateFor(answers.language, state.project.framework);
     if (!id) throw new UiApplyError("TEMPLATE_UNAVAILABLE", `Sem modelo para ${[answers.language, state.project.framework].filter(Boolean).join(" + ") || "esta stack"} ainda.`);
-    if (await exists(join(root, "app"))) conflicts.push({ path: "app/", reason: "A pasta do esqueleto já existe." });
-    else for (const f of (await applyProjectTemplate(id, join(root, "app"), answers.name, false)).files) create.push(`app/${f}`);
+    // A skeleton this interface generated earlier is kept as is (never overwritten), so level 3 can be
+    // applied again to refresh the SPEC; any other existing app/ folder is still a conflict.
+    if (await exists(join(root, "app"))) {
+      if ((await generatedHashes(root))[APP_MARKER]) keep.push("app/");
+      else conflicts.push({ path: "app/", reason: "A pasta app/ já existe e não está registrada como gerada por esta interface, então não será tocada. Para só atualizar a especificação, use o nível 2; para gerar um esqueleto novo, renomeie a pasta." });
+    } else {
+      for (const f of (await applyProjectTemplate(id, join(root, "app"), answers.name, false)).files) create.push(`app/${f}`);
+      if (!create.includes(GENERATED) && !update.includes(GENERATED)) await add(GENERATED, true);
+    }
   }
   const adrs = pendingAdrs(state).map((a) => [a.path, a.title]);
   const hash = createHash("sha256").update(JSON.stringify({ level, create, update, conflicts, adrs })).digest("hex");
@@ -137,12 +145,38 @@ export async function applyUiPlan(workspace: string, level: UiLevel, expectedHas
   if (plan.conflicts.length) throw new UiApplyError("PLAN_CONFLICT", `Há ${plan.conflicts.length} conflito(s); nada foi gravado.`);
   const state = await loadUiState(root);
   const answers = answersOf(state);
+  const hosts = level >= 2 ? await hostsToInstall(root, state) : [];
 
-  if (!plan.keep.includes(".ases/config.json")) {
-    const result = await initProject(root, false, true);
+  // Preflight: everything that can fail without touching the disk fails here, before the first write.
+  for (const host of hosts) {
+    for (const file of (await createHostPlan(host, root)).files) if (file.action !== "UNCHANGED") await readHostAsset(host, file.source);
+  }
+  if (level === 3 && !templateFor(answers.language, state.project.framework)) throw new UiApplyError("TEMPLATE_UNAVAILABLE", "Sem modelo para esta stack ainda.");
+
+  // Rollback: if a later step still fails, put back what this run changed so the workspace is never left half-applied.
+  const previous = new Map<string, Buffer | null>();
+  for (const path of [...plan.create, ...plan.update]) previous.set(path, await readFile(join(root, path)).catch(() => null));
+  const appExisted = await exists(join(root, "app"));
+  try {
+    await writeAppliedPlan(root, level, state, answers, hosts);
+  } catch (error) {
+    for (const [path, before] of previous) {
+      const target = join(root, path);
+      if (before === null) await rm(target, { force: true }).catch(() => undefined);
+      else await writeFile(target, before).catch(() => undefined);
+    }
+    if (level === 3 && !appExisted) await rm(join(root, "app"), { recursive: true, force: true }).catch(() => undefined);
+    throw error;
+  }
+  return { applied: [...plan.create, ...plan.update] };
+}
+
+async function writeAppliedPlan(root: string, level: UiLevel, state: UiState, answers: InterviewAnswers, hosts: HostId[]): Promise<void> {
+  if (!(await exists(join(root, ".ases", "config.json")))) {
+    const result = await initProject(root, false, true, answers.name);
     if (JSON.parse(result.output).status !== "initialized") throw new Error("Falha ao inicializar o workspace");
   }
-  await runInterview({ root, answers, resume: await exists(join(root, ".ases", "interview.json")), dryRun: false });
+  await runInterview({ root, answers, context: specContextOf(state), resume: await exists(join(root, ".ases", "interview.json")), dryRun: false });
   if (state.project.productRequirements.length) {
     const source = join(root, "docs", "requirements", "REQ-301-plus.md");
     await mkdir(join(root, "docs", "requirements"), { recursive: true });
@@ -155,9 +189,18 @@ export async function applyUiPlan(workspace: string, level: UiLevel, expectedHas
     await mkdir(join(root, "docs", "adr"), { recursive: true });
     await writeFile(join(root, adr.path), `# ${adr.id} — ${adr.title}\n\nStatus: PROPOSED\n\n## Contexto\n\n${adr.why}\n\n## Decisão\n\n${adr.title}.\n\n## Consequências\n\nRevisar e aceitar explicitamente antes de tratar como decisão vigente.\n`, { flag: "wx" });
   }
-  if (level >= 2) for (const host of await hostsToInstall(root, state)) await applyHostIntegration(host, root, true);
-  if (level === 3) await applyProjectTemplate(templateFor(answers.language, state.project.framework)!, join(root, "app"), answers.name, true);
-  return { applied: [...plan.create, ...plan.update] };
+  for (const host of hosts) await applyHostIntegration(host, root, true);
+  if (level === 3 && !(await exists(join(root, "app")))) {
+    const id = templateFor(answers.language, state.project.framework)!;
+    await applyProjectTemplate(id, join(root, "app"), answers.name, true);
+    await writeFile(join(root, GENERATED), `${JSON.stringify({ ...(await generatedHashes(root)), [APP_MARKER]: `template:${id}` }, null, 2)}\n`);
+  }
+}
+
+/** What the person wrote in Escopo: the SPEC must carry it, or an AI reading the SPEC does not know what the system is. */
+function specContextOf(state: UiState): SpecContext {
+  const p = state.project;
+  return { problem: p.problem, users: p.users, inScope: p.inScope, outScope: p.outScope, productRequirements: p.productRequirements };
 }
 
 export async function setAdrStatus(workspace: string, id: string, status: "PROPOSED" | "ACCEPTED"): Promise<void> {

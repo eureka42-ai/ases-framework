@@ -72,7 +72,8 @@ test("bundle import previews without writing and applies only after explicit con
   const applied = await importBundleArchive(workspace, archive, { apply: true });
   assert.equal(applied.status, "READY");
   assert.equal(await readFile(join(workspace, "context", "decisions.json"), "utf8"), "{\"schemaVersion\":\"1\"}\n");
-  assert.equal((await stat(join(workspace, "context", "decisions.json"))).mode & 0o777, 0o600);
+  // Windows has no POSIX permission bits: stat always reports 0o666 there.
+  if (process.platform !== "win32") assert.equal((await stat(join(workspace, "context", "decisions.json"))).mode & 0o777, 0o600);
 });
 
 test("bundle import reports conflicts and never overwrites existing workspace files", async () => {

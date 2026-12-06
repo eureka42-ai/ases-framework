@@ -4,8 +4,10 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
-const bin = new URL("../packages/framework/bin.js", import.meta.url).pathname;
+// fileURLToPath, not .pathname: on Windows .pathname gives "/C:/..." and node cannot find the file.
+const bin = fileURLToPath(new URL("../packages/framework/bin.js", import.meta.url));
 const pkg = JSON.parse(readFileSync(new URL("../packages/framework/package.json", import.meta.url), "utf8"));
 const cli = JSON.parse(readFileSync(new URL("../packages/cli/package.json", import.meta.url), "utf8"));
 const env = { ...process.env, EUREKA42_HOME: mkdtempSync(join(tmpdir(), "e42-")) };

@@ -43,7 +43,8 @@ export type UiHosts = Record<HostId, UiRole>;
 export function defaultUiProject(): UiProject {
   return {
     schemaVersion: "1", problem: "", users: "", inScope: [], outScope: [],
-    hosts: { "claude-code": "Principal", codex: "Revisor", "kimi-code": "Desligado", "gemini-cli": "Desligado", "antigravity-cli": "Desligado" },
+    // Only the principal is preset: a reviewer that is not installed would make "Gerar" write its files (e.g. AGENTS.md) anyway.
+    hosts: { "claude-code": "Principal", codex: "Desligado", "kimi-code": "Desligado", "gemini-cli": "Desligado", "antigravity-cli": "Desligado" },
     approval: "Antes de gravar",
     integrations: { mcp: true, github: false, gitlab: false, mcpHttp: false, oidc: false, otlp: false, sandbox: false },
     level: 2, productRequirements: []

@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { createLocalStore } from "./data/localStore";
 import { SectionView } from "./sections";
+import { REVIEW_EVENT } from "./sections/Outcome";
 import { sectionDef, type SectionId } from "./sections/registry";
 import { Drawer, Intro, TopBar, ValidationList, useToasts, type View } from "./shell/Shell";
 import { ProjectContext, useProject } from "./state/useProject";
@@ -38,7 +39,7 @@ export function App() {
       <TopBar view={view} onView={pick} onValidation={() => setDrawer("validacao")} />
       <div id="view" className={swap ? "swap" : ""}>
         {view === "panel" && <PanelView section={section} onGo={go} />}
-        {view === "wiz" && <WizardView section={section} onGo={go} onFinish={() => go("gerar")} />}
+        {view === "wiz" && <WizardView section={section} onGo={go} onFinish={() => dispatchEvent(new Event(REVIEW_EVENT))} />}
         {view === "map" && <MapView onOpen={(id) => setDrawer(id)} onOverview={() => { api.update({ view: "panel" }); setSection("visao"); }} />}
       </div>
     </>}

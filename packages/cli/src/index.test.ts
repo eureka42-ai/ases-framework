@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, readdir, symlink, unlink } from "node:fs/promises";
 import { writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { PassThrough } from "node:stream";
 import { spawn } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -229,7 +229,7 @@ test("resolves config defaults, environment and flags without printing unrelated
     assert.equal(result.exitCode, 0);
     assert.equal(mode.value, "headless");
     assert.equal(mode.source, "flag:--set");
-    assert.equal(name.value, root.split("/").at(-1));
+    assert.equal(name.value, basename(root));
     assert.equal(name.source, "default");
     assert.doesNotMatch(result.output, /do-not-print-this-secret/);
   } finally {

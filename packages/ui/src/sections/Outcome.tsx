@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StoreError, type TrackingData, type UiLevel, type UiPlan } from "../data/ProjectStore";
 import { Modal } from "../shell/Shell";
 import { useProjectApi } from "../state/useProject";
@@ -12,6 +12,11 @@ const LEVELS: Array<[UiLevel, string, string]> = [
   [3, "+ Gerar o esqueleto", "Também cria a estrutura inicial do código em app/."]
 ];
 
+/** Fired by the wizard footer on the last step so its "Revisar e aplicar" does the same as the button in the section. */
+export const REVIEW_EVENT = "ases:review-plan";
+
+const CONFLICT_HINT = "Renomeie ou remova o arquivo indicado (a ASES-CLI nunca sobrescreve) e volte a esta tela.";
+
 export function GenerateSection() {
   const api = useProjectApi();
   const { store, project, answers, state, update, reload, toast, markVisited } = api;
@@ -19,6 +24,7 @@ export function GenerateSection() {
   const level: UiLevel = project.level === 3 && !template ? 2 : project.level;
   const [plan, setPlan] = useState<UiPlan | null>(null);
   const [planError, setPlanError] = useState("");
+  const [applyError, setApplyError] = useState("");
   const [modal, setModal] = useState<"closed" | "confirm" | "running" | "done">("closed");
   const [ticks, setTicks] = useState(0);
   const [nonce, setNonce] = useState(0);
@@ -32,10 +38,24 @@ export function GenerateSection() {
     return () => { live = false; };
   }, [store, level, state.revision, nonce]);
 
+  // The list on screen may be stale (files changed on disk without touching the project): always review a fresh plan.
+  const review = async () => {
+    setApplyError("");
+    try {
+      const fresh = await store.plan(level);
+      setPlan(fresh); setPlanError("");
+      if (fresh.conflicts.length) toast(`Há ${fresh.conflicts.length} conflito(s) na lista. ${CONFLICT_HINT}`, "warn");
+      else setModal("confirm");
+    } catch (e) { setPlan(null); setPlanError(e instanceof Error ? e.message : String(e)); }
+  };
+  const reviewRef = useRef(review);
+  reviewRef.current = review;
+  useEffect(() => { const f = () => void reviewRef.current(); addEventListener(REVIEW_EVENT, f); return () => removeEventListener(REVIEW_EVENT, f); }, []);
+
   const steps = ["Gravando a especificação", "Registrando requisitos e decisões", ...(level >= 2 ? ["Instalando plugins nas IAs"] : []), ...(level === 3 ? ["Criando o esqueleto do código"] : []), "Conferindo o resultado"];
   const run = async () => {
     if (!plan) return;
-    setModal("running"); setTicks(0);
+    setModal("running"); setTicks(0); setApplyError("");
     const timer = setInterval(() => setTicks((t) => Math.min(t + 1, steps.length - 1)), 380);
     try {
       await store.apply(level, plan.hash);
@@ -43,8 +63,14 @@ export function GenerateSection() {
       toast(`Nível ${level} aplicado.`); await reload();
     } catch (e) {
       clearInterval(timer); setModal("closed");
-      if (e instanceof StoreError && e.status === 409) { toast("O plano mudou desde que você abriu. Confira a lista nova.", "warn"); await reload(); }
-      else toast(e instanceof Error ? e.message : String(e), "err");
+      // Any 409 means the plan on screen no longer matches the disk: recompute it, or the user loops on a stale list.
+      if (e instanceof StoreError && e.status === 409) {
+        setNonce((n) => n + 1); await reload();
+        toast(e.code === "PLAN_CHANGED" ? "O plano mudou desde que você abriu. A lista foi atualizada; confira antes de aplicar." : `${e.message} ${CONFLICT_HINT}`, "warn");
+      } else {
+        setNonce((n) => n + 1); await reload();
+        setApplyError(e instanceof Error ? e.message : String(e));
+      }
     }
   };
   const blocking = api.findings.filter((f) => f.severity !== "warn").length;
@@ -65,9 +91,10 @@ export function GenerateSection() {
         </>}</div>}
     </div>
     <div className="block row">
-      <button className="btn" disabled={!plan || plan.conflicts.length > 0} onClick={() => setModal("confirm")}>Revisar e aplicar</button>
-      <span className="muted" style={{ fontSize: 13 }}>{plan?.conflicts.length ? "Resolva os conflitos acima: nada é gravado enquanto houver algum." : blocking ? "Há pendências na validação. Você pode aplicar mesmo assim; a SPEC continua como proposta." : "Tudo certo para aplicar."}</span>
+      <button className="btn" disabled={!plan || plan.conflicts.length > 0} onClick={() => void review()}>Revisar e aplicar</button>
+      <span className="muted" style={{ fontSize: 13 }}>{plan?.conflicts.length ? `Resolva os conflitos acima: nada é gravado enquanto houver algum. ${CONFLICT_HINT}` : blocking ? "Há pendências na validação. Você pode aplicar mesmo assim; a SPEC continua como proposta." : "Tudo certo para aplicar."}</span>
     </div>
+    {applyError && <div className="note err block" role="alert"><span className="ni">✕</span><div><b>Não foi possível aplicar o nível {level}.</b><br />Nada foi gravado: a ASES-CLI confere tudo antes de escrever o primeiro arquivo.<br /><span className="mono">{applyError}</span><br />Tente o nível 1 ou desligue no Harness a IA citada na mensagem; se o erro continuar, abra uma issue com o texto acima.</div></div>}
     <Modal open={modal !== "closed"} label={`Aplicar nível ${level}`} onClose={() => modal !== "running" && setModal("closed")}>
       {modal === "confirm" && plan ? <>
         <h2 style={{ fontSize: "1.4rem" }}>Aplicar nível {level}</h2>
@@ -99,7 +126,7 @@ function Tracking() {
   if (!data) return <p className="muted">Carregando…</p>;
   const reqs = data.requirements.filter((r) => r.status !== "PENDING" && r.status !== "N_A");
   return <>
-    {!reqs.length ? <div className="note"><span className="ni">i</span><div>Nenhum requisito em andamento ainda. Quando você marcar requisitos como "Aplica" e o projeto começar a ser construído, cada um ganha uma luz aqui conforme a evidência registrada (<span className="mono">ases requirements set-status</span>).</div></div> :
+    {!reqs.length ? <div className="note"><span className="ni">i</span><div>Nenhum requisito em andamento ainda. Quando você marcar requisitos como "Aplica" e o projeto começar a ser construído, cada um ganha uma luz aqui conforme a evidência registrada (comando <span className="mono">requirements set-status</span> da CLI).</div></div> :
       <div className="card" style={{ padding: 0, overflow: "hidden" }}><table className="track"><thead><tr><th>REQUISITO</th><th>ESTADO</th><th>EVIDÊNCIA</th></tr></thead><tbody>
         {reqs.slice(0, 200).map((r) => { const [c, s] = light(r.status, r.integrity); return <tr key={r.id}><td><span className="mono muted">{r.id}</span> {r.title}</td><td><span className={`light ${c}`} />{s}</td><td>{r.integrity.length ? r.integrity.map((i) => <span key={i} className={`tag ${i === "CURRENT" ? "t" : i === "MISSING" ? "c" : "a"}`}>{i}</span>) : <span className="tag">sem evidência</span>}</td></tr>; })}
       </tbody></table></div>}

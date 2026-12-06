@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { lstat, mkdir, readFile, realpath, rename, rmdir, unlink, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { createHostPlan, HOSTS, readHostAsset, type HostId } from "./host-plan.js";
+import { createHostPlan, HOSTS, readHostAsset, toPosixPath, type HostId } from "./host-plan.js";
 
 const FORMAT = "eureka42-ases-host-install-manifest";
 const hash = (bytes: Buffer | string): string => createHash("sha256").update(bytes).digest("hex");
@@ -168,7 +168,7 @@ export async function updateHostIntegration(host: HostId, workspacePath: string,
   for (const entry of manifest.files) {
     if (!entry.owned) continue;
     if (!isSafeRelative(entry.path)) throw new Error(`Caminho inválido no manifesto: ${entry.path}`);
-    const item = sourceByTarget.get(entry.path);
+    const item = sourceByTarget.get(toPosixPath(entry.path));
     if (!item) {
       obsolete.push(entry.path);
       continue;

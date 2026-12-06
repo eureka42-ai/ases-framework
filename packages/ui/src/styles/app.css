@@ -234,7 +234,8 @@ textarea.inp{min-height:84px;resize:vertical}
 .check.on{opacity:1}
 .check .ck{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--linha);display:grid;place-items:center;font-size:11px;font-weight:700;transition:background-color 200ms ease,box-shadow 200ms ease}
 .check.on .ck{background:var(--luz);box-shadow:none;color:var(--noite)}
-#toasts{position:fixed;z-index:60;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+/* Above the wizard footer, so a toast never covers "Próximo". */
+#toasts{position:fixed;z-index:60;right:20px;bottom:88px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
 .toast{pointer-events:auto;max-width:380px;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:var(--r);background:var(--s2);box-shadow:inset 0 0 0 1px var(--linha),var(--shadow);font-size:14px;
   transform:translateY(0);opacity:1;transition:transform 400ms ease,opacity 400ms ease}
 .toast.pre{transform:translateY(100%);opacity:0}
@@ -269,11 +270,16 @@ textarea.inp{min-height:84px;resize:vertical}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:200ms!important;animation-delay:0ms!important;transition-property:opacity,background-color,color,box-shadow!important}
-  @keyframes keypress{from{opacity:.4}}
-  @keyframes rise{from{opacity:0}}
-  @keyframes secin{from{opacity:0}}
-  @keyframes slf{from{opacity:0}}@keyframes slb{from{opacity:0}}
+  /* Every reduced keyframe needs an explicit end: elements such as .intro h1 start at opacity:0,
+     so a keyframe with only "from" would end (and stay, with fill-mode forwards) invisible. */
+  @keyframes keypress{from{opacity:.4}to{opacity:1}}
+  @keyframes rise{from{opacity:0}to{opacity:1}}
+  @keyframes secin{from{opacity:0}to{opacity:1}}
+  @keyframes slf{from{opacity:0}to{opacity:1}}@keyframes slb{from{opacity:0}to{opacity:1}}
   @keyframes nodein{from{opacity:0}to{opacity:1}}
+  /* The CSS minifier drops "to{opacity:1}" from the keyframes above (it looks redundant), which left the
+     intro and the map nodes invisible. Elements that start at opacity:0 must not depend on an animation here. */
+  .intro .logo,.intro h1,.intro .lead,.mode,.intro .foot,.node{animation:none!important;opacity:1!important}
 }
 [data-theme=claro] .only-dark{display:none!important}
 :root:not([data-theme=claro]) .only-light{display:none!important}

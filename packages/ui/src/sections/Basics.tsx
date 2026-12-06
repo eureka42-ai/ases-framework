@@ -48,9 +48,9 @@ export function StackSection() {
     <Header eyebrow="2 · Linguagem e stack" title="Com que tecnologia o sistema será feito">Se você ainda não sabe, deixe em branco: a ASES-CLI propõe uma opção com justificativa, sempre como PROPOSED, nunca confirmada sozinha.</Header>
     {state.context.files.length > 0 && <div className="note ok" style={{ marginBottom: 18 }}><span className="ni">⌕</span><div>Encontrei <span className="mono">{state.context.files.join(", ")}</span> nesta pasta{hint ? <>, o que indica <b>{hint}</b></> : null}. É só uma pista; a escolha é sua.</div></div>}
     <div className="block"><h3>Linguagem</h3><div className="opts">{Object.entries(LANGS).map(([l, o]) =>
-      <button key={l} className="opt" aria-pressed={a.language === l} onClick={() => { updateAnswers({ language: l }); update({ framework: undefined }); }}><span className="ic">{o.ic}</span><b>{l}</b><small>{o.fw.slice(0, 3).join(", ")}{o.fw.length > 3 ? "…" : ""}</small></button>)}</div></div>
+      <button key={l} className="opt" aria-label={`${l}: ${o.fw.join(", ")}`} aria-pressed={a.language === l} onClick={() => { updateAnswers({ language: l }); update({ framework: undefined }); }}><span className="ic" aria-hidden="true">{o.ic}</span><b>{l}</b><small>{o.fw.slice(0, 3).join(", ")}{o.fw.length > 3 ? "…" : ""}</small></button>)}</div></div>
     {a.language && <div className="block sec-enter"><h3>Framework</h3><div className="opts">{fws.map((f) =>
-      <button key={f} className="opt" aria-pressed={p.framework === f} onClick={() => update({ framework: f })}><b>{f}</b><small>{TEMPLATE_FRAMEWORKS[`${a.language}|${f}`] ? "tem modelo pronto" : "sem modelo ainda"}</small></button>)}</div></div>}
+      <button key={f} className="opt" aria-label={`${f}, ${TEMPLATE_FRAMEWORKS[`${a.language}|${f}`] ? "tem modelo pronto" : "sem modelo ainda"}`} aria-pressed={p.framework === f} onClick={() => update({ framework: f })}><b>{f}</b><small>{TEMPLATE_FRAMEWORKS[`${a.language}|${f}`] ? "tem modelo pronto" : "sem modelo ainda"}</small></button>)}</div></div>}
     <div className="grid2 block">
       <div className="field"><label>Hospedagem</label><div className="chips">{HOSTINGS.map((h) => <Chip key={h} on={a.hosting === h} onClick={() => updateAnswers({ hosting: h })}>{h}</Chip>)}</div></div>
       <div className="field"><label>Banco de dados</label><div className="chips">{DATABASES.map((d) => <Chip key={d} on={a.database === d} onClick={() => updateAnswers({ database: d })}>{d}</Chip>)}</div></div>
@@ -75,6 +75,7 @@ export function HarnessSection() {
         <div className="hn">{hostName(id)}{p.hosts[id] === "Principal" && <span className="tag t">principal</span>}</div>
         <div className="ver">{d?.detected ? `${d.version ?? "versão desconhecida"} · instalado` : "não encontrado"}{id === "gemini-cli" ? " · legado" : ""}</div>
         <div className="roles">{ROLES.map((r) => <Chip key={r} on={p.hosts[id] === r} onClick={() => setRole(id, r)}>{r}</Chip>)}</div>
+        {!d?.detected && p.hosts[id] !== "Desligado" && <div className="hint" style={{ color: "var(--ambar)", marginTop: 8, fontSize: 12, lineHeight: 1.4 }} title="O Gerar (nível 2+) cria os arquivos de integração mesmo sem a IA instalada.">⚠ Não instalada aqui; os arquivos dela serão criados mesmo assim.</div>}
       </div>;
     })}</div>
     <div className="block card"><b>Quando as IAs podem gravar arquivos?</b><p className="muted" style={{ fontSize: 13, margin: "2px 0 10px" }}>A política é default-deny: o que não está permitido fica proibido.</p>

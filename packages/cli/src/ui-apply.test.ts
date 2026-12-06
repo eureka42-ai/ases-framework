@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mkdtemp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { checkArchitectureContracts } from "./architecture-contracts.js";
+import { HOSTS, createHostPlan, readHostAsset } from "./host-plan.js";
 import { defaultUiProject, type UiProject } from "./ui-model.js";
 import { UiApplyError, applyUiPlan, buildUiPlan, setAdrStatus } from "./ui-apply.js";
 import { loadUiState, saveUiAnswers, saveUiProject } from "./ui-project.js";
@@ -12,7 +13,7 @@ async function listAll(root: string): Promise<string[]> {
   const out: string[] = [];
   const walk = async (dir: string) => { for (const e of await readdir(dir, { withFileTypes: true })) { const p = join(dir, e.name); if (e.isDirectory()) await walk(p); else out.push(relative(root, p)); } };
   await walk(root);
-  return out.sort();
+  return out.map((p) => p.split(sep).join("/")).sort();
 }
 
 async function setup(project: Partial<UiProject> = {}, language = "Python", framework = "FastAPI") {
@@ -49,7 +50,7 @@ test("a stale plan hash is rejected", async () => {
 });
 
 test("an existing AGENTS.md conflicts and nothing is written", async () => {
-  const root = await setup();
+  const root = await setup({ hosts: { ...defaultUiProject().hosts, codex: "Revisor" } });
   await writeFile(join(root, "AGENTS.md"), "# Minhas regras\n");
   const before = await listAll(root);
   const plan = await buildUiPlan(root, 2);
@@ -143,4 +144,72 @@ test("an ambiguous ADR id is refused instead of editing an arbitrary file", asyn
   await writeFile(join(root, "docs", "adr", "ADR-001-a.md"), "# ADR-001 — A\n\nStatus: PROPOSED\n");
   await writeFile(join(root, "docs", "adr", "ADR-001-b.md"), "# ADR-001 — B\n\nStatus: PROPOSED\n");
   await assert.rejects(setAdrStatus(root, "ADR-001", "ACCEPTED"), /mais de um arquivo/);
+});
+
+test("host plans use POSIX paths on every platform and every host installs", async () => {
+  const root = await setup();
+  for (const host of HOSTS) {
+    const plan = await createHostPlan(host, root);
+    for (const file of plan.files) {
+      assert.ok(!file.source.includes("\\") && file.source.startsWith(`${host}/`), `${host}: ${file.source}`);
+      assert.ok(!file.target.includes("\\"), `${host}: ${file.target}`);
+      await readHostAsset(host, file.source);
+    }
+  }
+  // Manifests written by older builds on Windows may still carry backslashes.
+  assert.ok((await readHostAsset("codex", "codex\\AGENTS.md")).length > 0);
+  await assert.rejects(readHostAsset("codex", "codex\\..\\claude-code\\commands\\ases-start.md"), /Caminho de origem inválido/);
+});
+
+test("level 2 with every host enabled applies without errors", async () => {
+  const hosts = Object.fromEntries(HOSTS.map((h, i) => [h, i === 0 ? "Principal" : "Revisor"])) as UiProject["hosts"];
+  const root = await setup({ hosts });
+  const plan = await buildUiPlan(root, 2);
+  assert.ok(plan.create.every((f) => !f.includes("\\")), JSON.stringify(plan.create));
+  await applyUiPlan(root, 2, plan.hash);
+  for (const f of plan.create) assert.ok((await listAll(root)).includes(f), f);
+});
+
+test("the SPEC carries the scope written in the interface", async () => {
+  const root = await setup({ problem: "Clínicas perdem consultas", users: "Recepcionistas e pacientes", inScope: ["Agendamento online"], outScope: ["Faturamento"], productRequirements: [{ title: "Agendar consulta", acceptance: "em até 3 cliques" }, { title: "Lembrete", acceptance: "" }] });
+  const plan = await buildUiPlan(root, 1);
+  await applyUiPlan(root, 1, plan.hash);
+  const spec = await readFile(join(root, ".ases", "SPEC.md"), "utf8");
+  for (const text of ["## Contexto", "Clínicas perdem consultas", "Recepcionistas e pacientes", "- Agendamento online", "- Faturamento", "REQ-301 — Agendar consulta**: em até 3 cliques", "REQ-302 — Lembrete**: _sem critério de aceite ainda_", "- Dados sensíveis: não\n"]) assert.ok(spec.includes(text), text);
+});
+
+test("a failure in the middle of apply rolls back every file it wrote", async () => {
+  const root = await setup();
+  // A regular file where the Claude Code integration needs a folder: passes the plan, fails only while installing.
+  await writeFile(join(root, ".claude"), "not a folder\n");
+  const before = await listAll(root);
+  const beforeProject = await readFile(join(root, ".ases", "project.json"), "utf8");
+  const plan = await buildUiPlan(root, 2);
+  await assert.rejects(applyUiPlan(root, 2, plan.hash));
+  assert.deepEqual(await listAll(root), before);
+  assert.equal(await readFile(join(root, ".ases", "project.json"), "utf8"), beforeProject);
+});
+
+test("level 3 can be applied again: the generated skeleton is kept, never overwritten", async () => {
+  const root = await setup();
+  const before = await listAll(root);
+  const first = await buildUiPlan(root, 3);
+  await applyUiPlan(root, 3, first.hash);
+  assert.deepEqual((await listAll(root)).filter((f) => !before.includes(f)).sort(), [...first.create].sort());
+  const edited = join(root, "app", "README.md");
+  await writeFile(edited, "minhas notas\n");
+  const again = await buildUiPlan(root, 3);
+  assert.deepEqual(again.conflicts, [], JSON.stringify(again.conflicts));
+  assert.ok(again.keep.includes("app/"));
+  assert.ok(!again.create.some((f) => f.startsWith("app/")));
+  await applyUiPlan(root, 3, again.hash);
+  assert.equal(await readFile(edited, "utf8"), "minhas notas\n");
+});
+
+test("an app/ folder the interface did not create is still a level 3 conflict", async () => {
+  const root = await setup();
+  await mkdir(join(root, "app"));
+  await writeFile(join(root, "app", "main.py"), "print('meu código')\n");
+  const plan = await buildUiPlan(root, 3);
+  assert.ok(plan.conflicts.some((c) => c.path === "app/" && /não está registrada como gerada por esta interface/.test(c.reason)), JSON.stringify(plan.conflicts));
 });

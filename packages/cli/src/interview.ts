@@ -17,11 +17,30 @@ export interface WorkspaceContext {
   previous?: InterviewAnswers;
 }
 
+/** Free-text scope written in the visual interface (Escopo + product requirements). */
+export interface SpecContext {
+  problem?: string;
+  users?: string;
+  inScope?: string[];
+  outScope?: string[];
+  productRequirements?: Array<{ title: string; acceptance: string }>;
+}
+
 export interface InterviewResult {
   answers: InterviewAnswers;
+  context?: SpecContext;
   recommendations: ReturnType<typeof buildRecommendations>;
   findings: InterviewFinding[];
   files?: string[];
+}
+
+function renderContext(context: SpecContext | undefined): string {
+  if (!context) return "";
+  const list = (items: string[] | undefined) => items?.filter((item) => item.trim()).map((item) => `- ${item.trim()}`).join("\n") || "- (não informado)";
+  const text = (value: string | undefined) => value?.trim() || "(não informado)";
+  const product = context.productRequirements ?? [];
+  return `## Contexto\n\n**Problema central:** ${text(context.problem)}\n\n**Quem vai usar:** ${text(context.users)}\n\n**Dentro do escopo:**\n\n${list(context.inScope)}\n\n**Fora do escopo:**\n\n${list(context.outScope)}\n\n`
+    + (product.length ? `## Requisitos do produto\n\n${product.map((item, index) => `- **REQ-${301 + index} — ${item.title.trim()}**: ${item.acceptance.trim() || "_sem critério de aceite ainda_"}`).join("\n")}\n\n` : "");
 }
 
 function yes(value: string): boolean {
@@ -145,10 +164,10 @@ export async function promptAnswers(streams: { input?: NodeJS.ReadableStream; ou
 function renderSpec(result: InterviewResult): string {
   const { answers, recommendations, findings } = result;
   const gates = findings.filter((finding) => finding.severity === "BLOCKS_CONFIRMATION");
-  return `# ${answers.name}\n\nStatus: PROPOSED${gates.length ? " — CONFIRMAÇÃO BLOQUEADA" : ""}\n\n## Perfil\n\n- Tipo: ${answers.applicationType}\n- Escala: ${answers.expectedScale}\n- Dados sensíveis: ${answers.sensitiveData ? "sim — revisão obrigatória" : "não informado"}\n\n## Recomendações\n\n${recommendations.map((item) => `- **${item.field} — ${item.value}** (${item.status}): ${item.rationale}`).join("\n")}\n\n## Contradições e riscos\n\n${findings.length ? findings.map((item) => `- **${item.severity} ${item.code}** (${item.field}): ${item.message}${item.evidence ? ` Evidência: ${item.evidence}.` : ""}`).join("\n") : "Nenhuma contradição ou risco bloqueante detectado pela avaliação local."}\n\n## Próximas decisões\n\n1. Resolver contradições e registrar evidências para liberar a confirmação.\n2. Confirmar ou substituir cada recomendação.\n3. Detalhar personas, jornadas, domínio e regras de negócio.\n4. Definir autenticação, autorização, privacidade, integrações e operação.\n5. Transformar decisões confirmadas em requisitos e critérios de aceite.\n`;
+  return `# ${answers.name}\n\nStatus: PROPOSED${gates.length ? " — CONFIRMAÇÃO BLOQUEADA" : ""}\n\n${renderContext(result.context)}## Perfil\n\n- Tipo: ${answers.applicationType}\n- Escala: ${answers.expectedScale}\n- Dados sensíveis: ${answers.sensitiveData ? "sim — revisão obrigatória" : "não"}\n\n## Recomendações\n\n${recommendations.map((item) => `- **${item.field} — ${item.value}** (${item.status}): ${item.rationale}`).join("\n")}\n\n## Contradições e riscos\n\n${findings.length ? findings.map((item) => `- **${item.severity} ${item.code}** (${item.field}): ${item.message}${item.evidence ? ` Evidência: ${item.evidence}.` : ""}`).join("\n") : "Nenhuma contradição ou risco bloqueante detectado pela avaliação local."}\n\n## Próximas decisões\n\n1. Resolver contradições e registrar evidências para liberar a confirmação.\n2. Confirmar ou substituir cada recomendação.\n3. Detalhar personas, jornadas, domínio e regras de negócio.\n4. Definir autenticação, autorização, privacidade, integrações e operação.\n5. Transformar decisões confirmadas em requisitos e critérios de aceite.\n`;
 }
 
-export async function runInterview(options: { root: string; answersPath?: string; answers?: InterviewAnswers; resume?: boolean; dryRun: boolean; input?: NodeJS.ReadableStream; output?: NodeJS.WritableStream }): Promise<InterviewResult> {
+export async function runInterview(options: { root: string; answersPath?: string; answers?: InterviewAnswers; context?: SpecContext; resume?: boolean; dryRun: boolean; input?: NodeJS.ReadableStream; output?: NodeJS.WritableStream }): Promise<InterviewResult> {
   const root = resolve(options.root);
   let previous: InterviewAnswers | undefined;
   if (options.answers && options.answersPath) throw new Error("answers e --answers não podem ser usados juntos");
@@ -165,7 +184,7 @@ export async function runInterview(options: { root: string; answersPath?: string
   }
   const answers = options.answers ? parseAnswers({ ...options.answers }) : options.answersPath ? await loadAnswers(options.answersPath) : await promptAnswers({ root, ...(previous ? { previous } : {}), ...(options.input ? { input: options.input } : {}), ...(options.output ? { output: options.output } : {}) });
   const workspaceContext = await inspectWorkspaceContext(root);
-  const result: InterviewResult = { answers, recommendations: buildRecommendations(answers), findings: assessInterview(answers, workspaceContext) };
+  const result: InterviewResult = { answers, ...(options.context ? { context: options.context } : {}), recommendations: buildRecommendations(answers), findings: assessInterview(answers, workspaceContext) };
   const files = [join(root, ".ases", "interview.json"), join(root, ".ases", "SPEC.md")];
   result.files = files;
   if (!options.dryRun) {

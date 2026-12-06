@@ -8,7 +8,7 @@ import type { InterviewAnswers } from "../../../cli/dist/recommendations.js";
 export type { UiProject, UiFinding, UiPlan, UiLevel, InterviewAnswers };
 export interface DetectedHost { id: string; detected: boolean; version?: string; support?: string }
 export type UiState = CliUiState & { hosts: DetectedHost[] };
-export interface RequirementRow { id: string; title: string; classification?: string; priority?: string; status: string; waiver?: unknown; acceptanceCriteria?: string }
+export interface RequirementRow { id: string; title: string; classification?: string; priority?: string; status: string; waiver?: unknown; acceptanceCriteria?: string; sourceText?: string }
 export interface TrackingData {
   requirements: Array<{ id: string; title: string; status: string; integrity: string[] }>;
   architecture: { status: string; contracts: Array<{ id: string; adrId: string; adrStatus: string | null; status: string; assertions: Array<{ id: string; path: string; status: string; detail: string }> }> } | null;

@@ -71,7 +71,9 @@ export function buildRecommendations(answers: InterviewAnswers): Recommendation[
     if (!field || !proposed) continue;
     const current = answers[field];
     if (current?.trim()) {
-      recommendations.push({ field, value: current.trim(), rationale: `Opção informada pelo usuário; avaliar compatibilidade, operação e custos antes de confirmar. Alternativa de referência: ${proposed.value}.`, status: "REVIEW_REQUIRED" });
+      // When the person picked exactly the reference option, saying "alternative: the same thing" reads as a bug.
+      const same = current.trim().toLowerCase() === proposed.value.toLowerCase();
+      recommendations.push({ field, value: current.trim(), rationale: `Opção informada pelo usuário; avaliar compatibilidade, operação e custos antes de confirmar. ${same ? "Coincide com a opção de referência da ASES." : `Alternativa de referência: ${proposed.value}.`}`, status: "REVIEW_REQUIRED" });
     } else {
       recommendations.push({ field, value: proposed.value, rationale: proposed.rationale, status: "PROPOSED" });
     }

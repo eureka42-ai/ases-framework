@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ProjectApi } from "../state/useProject";
+import { createInitialWorkflow } from "../workflow/model";
 
 export type SectionId = "visao" | "escopo" | "stack" | "harness" | "integracoes" | "requisitos" | "arquitetura" | "workflows" | "gerar";
 export type Status = "done" | "part" | "none";
@@ -22,7 +23,7 @@ export const SECTIONS: SectionDef[] = [
     status: (api) => principal(api) ? "done" : "part",
     summary: (api) => { const pr = principal(api); const n = Object.values(api.project.hosts).filter((r) => r !== "Desligado").length; return pr ? `${hostName(pr)} principal · ${n} IA(s)` : "Sem IA principal"; } },
   { id: "integracoes", title: "Integrações", description: "Serviços externos, todos opcionais",
-    status: (api) => api.visited.has("integracoes") ? "done" : "none",
+    status: (api) => api.visited.has("integracoes") || api.state.generated ? "done" : "none",
     summary: (api) => `${Object.values(api.project.integrations).filter(Boolean).length} ativa(s)` },
   { id: "requisitos", title: "Requisitos", description: "ASES-300 e requisitos do produto",
     status: (api) => { if (!api.state.catalog.imported) return "none"; const d = decided(api); return d >= 300 ? "done" : d ? "part" : "none"; },
@@ -31,11 +32,11 @@ export const SECTIONS: SectionDef[] = [
     status: ({ state }) => !state.adrs.length ? "none" : state.adrs.every((a) => a.status === "ACCEPTED") ? "done" : "part",
     summary: ({ state }) => state.adrs.length ? `${state.adrs.filter((a) => a.status === "ACCEPTED").length}/${state.adrs.length} aceitas` : "Nenhuma decisão registrada ainda" },
   { id: "workflows", title: "Workflows", description: "Como o trabalho flui entre agentes",
-    status: (api) => api.visited.has("workflows") ? "done" : "none",
-    summary: (api) => `${api.project.workflow?.title ?? "Feature padrão"} · ${api.project.workflow?.steps.length ?? 4} etapas` },
+    status: (api) => api.visited.has("workflows") || api.project.workflow || api.state.generated ? "done" : "none",
+    summary: (api) => { const wf = api.project.workflow ?? createInitialWorkflow(); return `${wf.title} · ${wf.steps.length} etapas`; } },
   { id: "gerar", title: "Gerar", description: "Escolha até onde ir",
-    status: (api) => api.visited.has("gerado") ? "done" : "none",
-    summary: (api) => api.visited.has("gerado") ? `Nível ${api.project.level} aplicado` : `Nível ${api.project.level} escolhido` }
+    status: (api) => api.visited.has("gerado") || api.state.generated ? "done" : "none",
+    summary: (api) => api.visited.has("gerado") || api.state.generated ? `Nível ${api.project.level} aplicado` : `Nível ${api.project.level} escolhido` }
 ];
 export const STEPS = SECTIONS.filter((s) => s.id !== "visao");
 export const sectionDef = (id: SectionId) => SECTIONS.find((s) => s.id === id)!;

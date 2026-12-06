@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { access, lstat, readFile, realpath } from "node:fs/promises";
 import { constants } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const HOSTS = ["codex", "claude-code", "kimi-code", "gemini-cli", "antigravity-cli"] as const;
@@ -40,11 +40,15 @@ async function findIntegrationRoot(): Promise<string> {
   throw new Error("Diretório de integrações não encontrado; execute o plano a partir do checkout do EUREKA42 Framework.");
 }
 
+/** Plans and manifests store POSIX-style paths; older Windows manifests may still carry backslashes. */
+export const toPosixPath = (path: string): string => path.replace(/\\/g, "/");
+
 export async function readHostAsset(host: HostId, source: string): Promise<Buffer> {
+  const normalized = toPosixPath(source);
   const prefix = `${host}/`;
-  if (!source.startsWith(prefix) || source.split(/[\\/]/).some((part) => part === "..")) throw new Error(`Caminho de origem inválido: ${source}`);
+  if (!normalized.startsWith(prefix) || normalized.split("/").some((part) => part === "..")) throw new Error(`Caminho de origem inválido: ${source}`);
   const root = await findIntegrationRoot();
-  const path = resolve(root, source);
+  const path = resolve(root, normalized);
   const rootRelative = relative(root, path);
   if (!rootRelative || rootRelative.startsWith(`..${sep}`) || rootRelative === "..") throw new Error(`Origem fora das integrações: ${source}`);
   const info = await lstat(path);
@@ -86,14 +90,15 @@ export async function createHostPlan(host: HostId, workspacePath: string): Promi
       : host === "kimi-code"
         ? [{ source: "skills/ases-project-start/SKILL.md", target: ".agents/skills/ases-project-start/SKILL.md" }]
         : host === "gemini-cli"
-          ? ["gemini-extension.json", "GEMINI.md", "commands/ases/start.toml", "skills/ases-project-start/SKILL.md"].map((path) => ({ source: path, target: join(".gemini", "extensions", "eureka42-ases", path) }))
-          : ["plugin.json", "README.md", "assets/eureka42-logo.png", "skills/ases-project-start/SKILL.md", "skills/ases-project-start/scripts/welcome.mjs"].map((path) => ({ source: path, target: join(".agents", "plugins", "eureka42-ases", path) }));
+          ? ["gemini-extension.json", "GEMINI.md", "commands/ases/start.toml", "skills/ases-project-start/SKILL.md"].map((path) => ({ source: path, target: posix.join(".gemini", "extensions", "eureka42-ases", path) }))
+          : ["plugin.json", "README.md", "assets/eureka42-logo.png", "skills/ases-project-start/SKILL.md", "skills/ases-project-start/scripts/welcome.mjs"].map((path) => ({ source: path, target: posix.join(".agents", "plugins", "eureka42-ases", path) }));
   const files: HostPlanFile[] = [];
 
   for (const { source: path, target } of paths) {
     const sourcePath = join(hostSource, path);
-    const sourceRelative = relative(integrationRoot, sourcePath);
-    if (!sourceRelative || sourceRelative.startsWith(`..${sep}`) || !await exists(sourcePath)) throw new Error(`Artefato de integração inválido ou ausente: ${path}`);
+    const nativeRelative = relative(integrationRoot, sourcePath);
+    if (!nativeRelative || nativeRelative.startsWith(`..${sep}`) || !await exists(sourcePath)) throw new Error(`Artefato de integração inválido ou ausente: ${path}`);
+    const sourceRelative = toPosixPath(nativeRelative);
     const targetPath = join(workspace, target);
     if (await hasSymlinkInPath(workspace, targetPath)) {
       files.push({ source: sourceRelative, target, action: "CONFLICT", diff: `CONFLICT ${target}: caminho contém symlink; plano recusado para evitar sair do workspace.` });

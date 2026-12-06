@@ -8,6 +8,7 @@ import { importAses300, readCatalog, updateRequirement } from "./catalog.js";
 import { run } from "./index.js";
 import { UiApplyError, applyUiPlan, buildUiPlan, setAdrStatus, type UiLevel } from "./ui-apply.js";
 import { UiProjectError, loadUiState, quarantineUiProject, saveUiAnswers, saveUiProject, slugify } from "./ui-project.js";
+import { CLI_NAME } from "./cli-name.js";
 
 export const BUNDLED_ASES300 = "ASES-300_DOCUMENTACAO_INTEGRAL.md";
 const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'";
@@ -42,7 +43,7 @@ export async function startUiServer(options: { workspace: string; port?: number;
     if (!allowed.includes(req.headers.host ?? "")) return void res.status(403).json({ code: "BAD_HOST", message: "Host não permitido" });
     const key = typeof req.query["key"] === "string" ? req.query["key"] : undefined;
     if (sameToken(key, token)) res.setHeader("Set-Cookie", `${cookieName(port)}=${token}; HttpOnly; SameSite=Strict; Path=/`);
-    else if (!sameToken(cookieToken(req, port), token)) return void res.status(401).json({ code: "NO_KEY", message: "Abra a URL completa impressa pelo comando ases ui" });
+    else if (!sameToken(cookieToken(req, port), token)) return void res.status(401).json({ code: "NO_KEY", message: `Abra a URL completa impressa pelo comando ${CLI_NAME} ui` });
     if (req.method !== "GET" && req.method !== "HEAD" && !allowed.map((h) => `http://${h}`).includes(req.headers.origin ?? "")) return void res.status(403).json({ code: "BAD_ORIGIN", message: "Origem não permitida" });
     next();
   });
@@ -76,7 +77,7 @@ export async function startUiServer(options: { workspace: string; port?: number;
   }));
   app.get("/api/requirements", route(async (req) => {
     const catalog = await readCatalog(workspace, req.query["product"] === "1" ? await productId() : undefined).catch(() => ({ requirements: [] }));
-    return catalog.requirements.map((r) => ({ id: r.id, title: r.title, classification: r.classification, priority: r.priority, status: r.status, waiver: r.waiver, acceptanceCriteria: r.acceptanceCriteria }));
+    return catalog.requirements.map((r) => ({ id: r.id, title: r.title, classification: r.classification, priority: r.priority, status: r.status, waiver: r.waiver, acceptanceCriteria: r.acceptanceCriteria, sourceText: r.sourceText }));
   }));
   app.post("/api/requirements/:id", route(async (req) => {
     const id = String(req.params["id"]);
@@ -110,7 +111,9 @@ export async function startUiServer(options: { workspace: string; port?: number;
   // Last resort: malformed JSON bodies and unexpected errors answer in JSON, never with an HTML stack page.
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     const status = typeof (err as { status?: unknown }).status === "number" ? (err as { status: number }).status : 500;
-    res.status(status).json({ code: status === 400 ? "BAD_REQUEST" : "ERROR", message: status === 400 ? "Corpo da requisição inválido" : "Erro interno" });
+    const known: Record<number, [string, string]> = { 400: ["BAD_REQUEST", "Corpo da requisição inválido"], 413: ["PAYLOAD_TOO_LARGE", "Conteúdo grande demais para salvar (limite de 1 MB). Encurte os textos e tente de novo."] };
+    const [code, message] = known[status] ?? ["ERROR", "Erro interno"];
+    res.status(status).json({ code, message });
   });
 
   const server = createServer(app);

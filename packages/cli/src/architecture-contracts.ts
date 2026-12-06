@@ -159,7 +159,10 @@ export async function checkArchitectureContracts(workspace: string, contractsPat
   if (!safeRelativePath(contractsPath)) throw new TypeError("contracts path must be a safe workspace-relative path");
   const root = await realpath(resolve(workspace));
   const contractFile = await inspectRegularFile(root, contractsPath, MAX_CONTRACT_BYTES);
-  if (contractFile.status !== "regular") throw new Error("architecture contract file is missing, oversized, symlinked, or outside the workspace");
+  // One message per cause: a fresh project simply has no contracts yet, which is not the same as a symlink attack.
+  if (contractFile.status === "missing") throw new Error(`o arquivo ${contractsPath} ainda não existe. Ele liga cada ADR aceito a verificações objetivas; crie-o com {"schemaVersion":"1","contracts":[]} e acrescente um contrato por decisão (formato e exemplo em docs/architecture/drift-checks.md, no repositório do framework).`);
+  if (contractFile.status === "too-large") throw new Error(`o arquivo ${contractsPath} passa do limite de ${MAX_CONTRACT_BYTES} bytes.`);
+  if (contractFile.status !== "regular") throw new Error(`o arquivo ${contractsPath} foi recusado: é um link simbólico, não é um arquivo comum ou fica fora do workspace.`);
   const contractValue: unknown = JSON.parse(await readFile(contractFile.path, "utf8"));
   const contracts = validateContracts(contractValue);
   const results: ArchitectureContractResult[] = [];

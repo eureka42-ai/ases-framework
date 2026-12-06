@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type KeyboardEvent } from "r
 import type { RequirementRow } from "../data/ProjectStore";
 import { InlineFindings } from "../shell/Shell";
 import { useProjectApi } from "../state/useProject";
-import { PERMISSIONS, createInitialWorkflow, parseWorkflow, serializeWorkflow, topologicalOrder, type EditorStep, type EditorWorkflow, type StepKind } from "../workflow/model";
+import { PERMISSIONS, createInitialWorkflow, parseWorkflow, serializeWorkflow, topologicalOrder, workflowProblems, type EditorStep, type EditorWorkflow, type StepKind } from "../workflow/model";
 import { Header, hostName } from "./registry";
 
 /* ---------- Requisitos ---------- */
@@ -11,17 +11,30 @@ type StateFilter = "Todos" | "Pendentes" | "Aplica" | "N/A";
 
 function RequirementRowView({ r, onSet }: { r: RequirementRow; onSet(state: "READY" | "N_A" | "PENDING", reason?: string): Promise<void> }) {
   const [asking, setAsking] = useState(false);
-  const [reason, setReason] = useState((r.waiver as { justification?: string } | undefined)?.justification ?? "");
+  const [open, setOpen] = useState(false);
+  const saved = (r.waiver as { justification?: string } | undefined)?.justification ?? "";
+  const [reason, setReason] = useState(saved);
   const cls = r.status === "READY" ? "ap" : r.status === "N_A" ? "na" : "";
-  const saveReason = () => { if (reason.trim()) void onSet("N_A", reason.trim()).then(() => setAsking(false)); };
+  const saveReason = () => { if (reason.trim()) void onSet("N_A", reason.trim()).then(() => setAsking(false)); else setAsking(false); };
+  // The catalog already carries the didactic text ("O que significa / Por que importa / Exemplo de N/A").
+  const sourceBody = r.sourceText?.trim().replace(/^Critério de aceite mínimo:\s*/i, "").trim() ?? "";
+  const explanation = sourceBody && sourceBody !== r.acceptanceCriteria?.trim() ? r.sourceText!.trim() : "";
+  const detailsId = `req-det-${r.id}`;
   return <div className={`req ${cls}`}>
-    <span className="id">{r.id}</span><span className="tt">{r.title}</span>
+    <span className="id">{r.id}</span>
+    <button className="tt" style={{ all: "unset", cursor: "pointer", fontSize: 14 }} aria-expanded={open} aria-controls={detailsId} title="Ver o que significa" onClick={() => setOpen(!open)}>{r.title} <span className="muted" aria-hidden="true">{open ? "▾" : "▸"}</span></button>
     <span className={`tag ${r.priority === "CRITICAL" ? "c" : r.classification === "CORE" ? "" : "v"}`}>{(r.classification ?? "").replace("DOMAIN/", "")} · {r.priority}</span>
     <span className="acts">
-      <button className={`mini-btn ${r.status === "READY" ? "on" : ""}`} onClick={() => void onSet(r.status === "READY" ? "PENDING" : "READY")}>Aplica</button>
-      <button className={`mini-btn na ${r.status === "N_A" || asking ? "on" : ""}`} onClick={() => r.status === "N_A" ? void onSet("PENDING") : setAsking(true)}>N/A</button>
+      <button className={`mini-btn ${r.status === "READY" ? "on" : ""}`} aria-pressed={r.status === "READY"} onClick={() => void onSet(r.status === "READY" ? "PENDING" : "READY")}>Aplica</button>
+      <button className={`mini-btn na ${r.status === "N_A" || asking ? "on" : ""}`} aria-pressed={r.status === "N_A"} onClick={() => r.status === "N_A" ? void onSet("PENDING") : setAsking(true)}>N/A</button>
     </span>
-    {asking && r.status !== "N_A" && <div className="why"><input className="inp" style={{ padding: "6px 10px" }} autoFocus placeholder="Por que não se aplica? (obrigatório) e Enter" value={reason} onChange={(e) => setReason(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveReason(); if (e.key === "Escape") setAsking(false); }} onBlur={saveReason} /></div>}
+    {open && <div id={detailsId} className="why muted" style={{ display: "block", whiteSpace: "pre-line", fontSize: 13 }}>
+      {r.acceptanceCriteria && !explanation.includes(r.acceptanceCriteria.trim()) && <div><b>Critério de aceite:</b> {r.acceptanceCriteria}</div>}
+      {explanation && <div style={{ marginTop: 6 }}>{explanation}</div>}
+      {!r.acceptanceCriteria && !explanation && <div>Sem explicação no catálogo para este requisito.</div>}
+    </div>}
+    {r.status === "N_A" && saved && !asking && <div className="why muted" style={{ fontSize: 13, alignItems: "center" }}><span>Motivo do N/A: {saved}</span><button className="mini-btn" onClick={() => { setReason(saved); setAsking(true); }}>Editar</button></div>}
+    {asking && <div className="why"><input className="inp" style={{ padding: "6px 10px" }} autoFocus aria-label={`Motivo do N/A de ${r.id}`} placeholder="Por que não se aplica? (obrigatório) e Enter" value={reason} onChange={(e) => setReason(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") saveReason(); if (e.key === "Escape") setAsking(false); }} onBlur={saveReason} /></div>}
   </div>;
 }
 
@@ -66,8 +79,11 @@ export function RequirementsSection() {
     if (e.key !== "Enter" || !draft.trim()) return;
     const [title, acceptance = ""] = draft.split("::").map((x) => x.trim());
     if (!title) { toast("Escreva um título antes de \"::\".", "warn"); return; }
-    update({ productRequirements: [...project.productRequirements, { title: title ?? "", acceptance }] });
-    setDraft(""); toast(`REQ-${301 + project.productRequirements.length} adicionado. Ele entra no catálogo do produto no Gerar.`);
+    const norm = (x: string) => x.trim().toLocaleLowerCase("pt-BR").replace(/\s+/g, " ");
+    const same = project.productRequirements.findIndex((r) => norm(r.title) === norm(title));
+    if (same >= 0) { toast(`Já existe um requisito com esse título (REQ-${301 + same}). Mude o título ou remova o antigo.`, "warn"); return; }
+    update({ productRequirements: [...project.productRequirements, { title, acceptance }] });
+    setDraft(""); toast(acceptance ? `REQ-${301 + project.productRequirements.length} adicionado. Ele entra no catálogo do produto no Gerar.` : `REQ-${301 + project.productRequirements.length} adicionado sem critério de aceite. Acrescente " :: como saber que ficou pronto" para conseguir comprovar depois.`, acceptance ? undefined : "warn");
   };
 
   const tabs = <div className="tabs" role="tablist">{([["geral", "ASES-300 · gerais"], ["dom", "Do produto · REQ-301+"]] as const).map(([v, l]) => <button key={v} role="tab" aria-selected={tab === v} onClick={() => setTab(v)}>{l}</button>)}</div>;
@@ -88,7 +104,7 @@ export function RequirementsSection() {
     {tabs}
     <div className="card" style={{ display: "grid", gap: 14 }}>
       <div className="row"><div style={{ flex: 1 }}><b>Importar catálogo ASES-300 (incluído no pacote)</b><div className="muted" style={{ fontSize: 13 }}>Fonte sem alterações, fora da Apache-2.0. O catálogo importado fica como <span className="tag a">IMPORTED_NOT_HOMOLOGATED</span>.</div></div><button className="btn" disabled={busy} onClick={() => void importCatalog({ source: "bundled" })}>Importar</button></div>
-      <div className="row"><input className="inp" placeholder="Ou cole o caminho absoluto de outro arquivo .md" value={path} onChange={(e) => setPath(e.target.value)} /><button className="btn sec" disabled={busy || !path.trim()} onClick={() => void importCatalog({ source: "path", path: path.trim() })}>Usar este arquivo</button></div>
+      <div className="row"><input className="inp" placeholder="Ou cole o caminho absoluto de outro arquivo .md" value={path} onChange={(e) => setPath(e.target.value)} /><button className="btn sec" style={{ whiteSpace: "nowrap", flexShrink: 0 }} disabled={busy || !path.trim()} onClick={() => void importCatalog({ source: "path", path: path.trim() })}>Usar este arquivo</button></div>
     </div>
   </>;
 
@@ -138,8 +154,9 @@ export function WorkflowsSection() {
   const { project, update, toast } = useProjectApi();
   const wf: EditorWorkflow = project.workflow ?? createInitialWorkflow();
   const [selected, setSelected] = useState(wf.steps[0]?.id ?? "");
-  let order: string[] = [], problem = "";
-  try { order = topologicalOrder(wf); } catch (e) { problem = e instanceof Error ? e.message : String(e); }
+  const problems = workflowProblems(wf);
+  const problem = problems.length > 0;
+  const order: string[] = problem ? [] : topologicalOrder(wf);
   const save = (next: EditorWorkflow) => update({ workflow: next });
   const setStep = (id: string, patch: Partial<EditorStep>) => save({ ...wf, steps: wf.steps.map((s) => s.id === id ? { ...s, ...patch } : s) });
   const step = wf.steps.find((s) => s.id === selected);
@@ -151,7 +168,7 @@ export function WorkflowsSection() {
   return <>
     <Header eyebrow="7 · Workflows" title="Como uma funcionalidade vai do pedido à evidência">Monte as etapas e as dependências. A ordem é validada na hora. Nada aqui executa agentes: a pré-visualização só confere a sequência.</Header>
     <div className="card"><div className="dag">{(order.length ? order : wf.steps.map((s) => s.id)).map((id, i) => { const s = wf.steps.find((x) => x.id === id)!; return <span key={id} style={{ display: "contents" }}>{i > 0 && <span className="ar">→</span>}<button className="dn" style={{ textAlign: "left", cursor: "pointer", boxShadow: selected === id ? "inset 0 0 0 2px var(--luz)" : undefined }} onClick={() => setSelected(id)}><b>{s.name}</b><small>{KINDS.find((k) => k[0] === s.kind)?.[1]} · {s.timeoutMinutes} min</small></button></span>; })}</div></div>
-    {problem ? <div className="note err block"><span className="ni">✕</span><div>{problem}</div></div> : <div className="note ok block"><span className="ni">✓</span><div>Ordem válida: {order.join(" → ")}. A etapa de revisão é um gate: quem implementou não aprova o próprio trabalho.</div></div>}
+    {problem ? <div className="note err block" role="alert"><span className="ni">✕</span><div>{problems.length === 1 ? problems[0] : <ul style={{ margin: 0, paddingLeft: 18 }}>{problems.map((x) => <li key={x}>{x}</li>)}</ul>}</div></div> : <div className="note ok block"><span className="ni">✓</span><div>Ordem válida: {order.map((id) => wf.steps.find((s) => s.id === id)?.name ?? id).join(" → ")}. {wf.steps.some((s) => s.kind === "approval") ? "A etapa de aprovação é um gate: quem implementou não aprova o próprio trabalho." : "Dica: inclua uma etapa de Aprovação para que outra IA ou uma pessoa revise o trabalho."}</div></div>}
     {step && <div className="card block" style={{ display: "grid", gap: 12 }}>
       <div className="grid2">
         <div className="field"><label htmlFor="wf-name">Nome da etapa</label><input id="wf-name" className="inp" value={step.name} onChange={(e) => setStep(step.id, { name: e.target.value })} /></div>
@@ -162,6 +179,6 @@ export function WorkflowsSection() {
       <div className="field"><label>Permissões declaradas</label><div className="chips">{PERMISSIONS.map((perm) => <button key={perm.id} className="chip" aria-pressed={step.permissions.includes(perm.id)} onClick={() => setStep(step.id, { permissions: step.permissions.includes(perm.id) ? step.permissions.filter((x) => x !== perm.id) : [...step.permissions, perm.id] })}>{perm.label}</button>)}</div></div>
       <div className="row"><button className="btn ghost" onClick={() => removeStep(step.id)} disabled={wf.steps.length <= 1}>Remover etapa</button></div>
     </div>}
-    <div className="row block"><button className="btn sec" onClick={addStep}>+ Etapa</button><button className="btn sec" onClick={exportJson} disabled={!!problem}>Exportar JSON</button><label className="btn sec" style={{ cursor: "pointer" }}>Importar JSON<input type="file" accept="application/json,.json" hidden onChange={(e) => void importJson(e.target.files?.[0])} /></label><button className="btn ghost" onClick={() => { save(createInitialWorkflow()); setSelected("analyze"); }}>Restaurar exemplo</button></div>
+    <div className="row block"><button className="btn sec" onClick={addStep}>+ Etapa</button><button className="btn sec" onClick={exportJson} disabled={problem}>Exportar JSON</button><label className="btn sec" style={{ cursor: "pointer" }}>Importar JSON<input type="file" accept="application/json,.json" hidden onChange={(e) => void importJson(e.target.files?.[0])} /></label><button className="btn ghost" onClick={() => { save(createInitialWorkflow()); setSelected("analyze"); }}>Restaurar exemplo</button></div>
   </>;
 }

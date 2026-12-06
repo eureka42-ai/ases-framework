@@ -25,6 +25,8 @@ export interface UiState {
   adrs: UiAdr[];
   findings: UiFinding[];
   interviewFindings: InterviewFinding[];
+  /** True once "Gerar" has written the SPEC: lets the interface show progress after a reload. */
+  generated: boolean;
 }
 
 export function slugify(name: string): string {
@@ -150,5 +152,6 @@ export async function loadUiState(workspace: string): Promise<UiState> {
   const adrs = await readAdrs(root);
   const interviewFindings = assessInterview(effective, context);
   const findings = validateUiProject({ answers: effective, project, findings: interviewFindings, requirements, adrs });
-  return { workspace: root, revision: await revisionOf(root), answers, project, context, catalog, product, adrs, findings, interviewFindings };
+  const generated = await lstat(join(root, ".ases", "SPEC.md")).then((s) => s.isFile(), () => false);
+  return { workspace: root, revision: await revisionOf(root), answers, project, context, catalog, product, adrs, findings, interviewFindings, generated };
 }

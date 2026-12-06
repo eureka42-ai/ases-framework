@@ -32,4 +32,6 @@ if (!quiet && !updatesDisabled()) {
   }
 }
 
+// Help, usage and remediation messages must name the command the person actually installed.
+process.env.ASES_CLI_NAME ??= "eureka42-framework";
 await import("@eureka42/ases-cli/dist/bin.js");

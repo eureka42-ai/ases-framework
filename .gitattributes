@@ -1,2 +1,6 @@
+# LF everywhere, also on Windows: several files are checked by SHA-256 (ASES-300 source, marketplace security review, host assets)
+# and core.autocrlf would otherwise rewrite them as CRLF on checkout and break those checks.
+* text=auto eol=lf
 # Preserve source-bundle Markdown hard breaks and original source formatting.
-/FONTES_ASES_PARA_DESKTOP_FRAMEWORK/** whitespace=-blank-at-eol,-blank-at-eof
+# -text: never convert line endings (core.autocrlf on Windows would change the bytes and break the ASES-300 SHA-256 check).
+/FONTES_ASES_PARA_DESKTOP_FRAMEWORK/** -text whitespace=-blank-at-eol,-blank-at-eof

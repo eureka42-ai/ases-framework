@@ -8,7 +8,7 @@ import type { InterviewFinding } from "./assessment.js";
 type Input = Parameters<typeof validateUiProject>[0];
 
 function base(): Input {
-  const project: UiProject = { ...defaultUiProject(), problem: "p", users: "u" };
+  const project: UiProject = { ...defaultUiProject(), problem: "p", users: "u", hosts: { ...defaultUiProject().hosts, codex: "Revisor" } };
   const answers: InterviewAnswers = { name: "x", applicationType: "web", language: "TypeScript", expectedScale: "small", sensitiveData: false };
   return { answers, project, findings: [], requirements: [], adrs: [] };
 }
@@ -97,4 +97,25 @@ test("product requirement titles must be one non-empty line", () => {
   assert.equal(bad(""), false);
   assert.equal(bad("a\n### REQ-399 — injetado"), false);
   assert.equal(bad("Agendar consulta"), true);
+});
+
+test("pending requirements, product requirements without criterion and duplicates are warnings", () => {
+  const i = base();
+  i.requirements = [{ id: "REQ-001", status: "PENDING" }, { id: "REQ-002", status: "READY" }];
+  i.project = { ...i.project, productRequirements: [{ title: "Agendar consulta", acceptance: "3 cliques" }, { title: "agendar  Consulta", acceptance: "x" }, { title: "Lembrete", acceptance: " " }] };
+  const out = validateUiProject(i);
+  assert.ok(out.some((f) => f.key === "pend" && f.severity === "warn" && f.message.startsWith("1 ")));
+  assert.ok(out.some((f) => f.key === "aceite" && f.message.includes("Lembrete")));
+  assert.ok(out.some((f) => f.key === "dup" && f.message.includes("agendar  Consulta")));
+});
+
+test("a broken workflow draft is reported in the validation panel", () => {
+  const step = { kind: "agent" as const, agentId: "development", timeoutMinutes: 15, permissions: [] };
+  const i = base();
+  i.project = { ...i.project, workflow: { id: "wf", title: "W", steps: [{ ...step, id: "a", name: "A", dependsOn: ["b"] }, { ...step, id: "b", name: "B", dependsOn: ["a"] }] } };
+  assert.ok(validateUiProject(i).some((f) => f.key === "wf" && f.section === "workflows" && f.message.includes("ciclo")));
+  i.project = { ...i.project, workflow: { id: "wf", title: "W", steps: [{ ...step, id: "a", name: "A", dependsOn: [], timeoutMinutes: -5 }] } };
+  assert.ok(validateUiProject(i).some((f) => f.key === "wf" && f.message.includes("tempo limite")));
+  i.project = { ...i.project, workflow: { id: "wf", title: "W", steps: [{ ...step, id: "a", name: "A", dependsOn: [] }] } };
+  assert.ok(!validateUiProject(i).some((f) => f.key === "wf"));
 });
